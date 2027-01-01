@@ -1,0 +1,14 @@
+# Dependencies & build output
+node_modules
+dist
+.vercel
+
+# Environment files (keep .env.example committed)
+.env
+.env.local
+.env.*.local
+
+# OS / editor artifacts
+.DS_Store
+*.log
+__MACOSX

@@ -1,0 +1,371 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #FFFBF2;
+  --color-grid: #E9E1D2;
+  --color-surface: #FFFFFF;
+  --color-ink: #1F242D;
+  --color-amber: #FFB82E;
+  --color-amber-shade: #D99100;
+  --color-sky: #2B95F6;
+  --color-sky-shade: #176EC2;
+  --color-coral: #FF5A4E;
+  --color-coral-shade: #D1382E;
+  --color-mint: #22B573;
+  --color-mint-shade: #158A54;
+  --color-copper: #D97724;
+}
+
+:root {
+  --bg-canvas: #FFFBF2;
+  --grid-dot: #E9E1D2;
+  --surface-card: #FFFFFF;
+  --ink: #1F242D;
+  --ink-muted: #525B6B;
+  --amber: #FFB82E;
+  --amber-shade: #D99100;
+  --sky: #2B95F6;
+  --sky-shade: #176EC2;
+  --coral: #FF5A4E;
+  --coral-shade: #D1382E;
+  --mint: #22B573;
+  --mint-shade: #158A54;
+  --copper: #D97724;
+  --shadow-offset: #E4DAC6;
+}
+
+@layer base {
+  html,
+  body {
+    overscroll-behavior-y: none;
+    background-color: var(--bg-canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  body {
+    background-image: radial-gradient(var(--grid-dot) 1.35px, transparent 1.35px);
+    background-size: 20px 20px;
+    background-position: -1px -1px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  button {
+    font-family: var(--font-display);
+  }
+}
+
+@layer components {
+  /* Tactile Sketchbook & Studio Card */
+  .sketch-card {
+    background-color: var(--surface-card);
+    border: 2px solid var(--ink);
+    border-radius: 22px;
+    box-shadow: 4px 4px 0 var(--shadow-offset);
+  }
+
+  .paper-page {
+    background-color: #FFFDF8;
+    background-image:
+      linear-gradient(to right, rgba(255, 90, 78, 0.22) 1.5px, transparent 1.5px),
+      linear-gradient(to bottom, rgba(43, 149, 246, 0.13) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 28px;
+    background-position: 34px 0, 0 24px;
+  }
+
+  .lab-canvas-frame {
+    background-color: #FFFDF7;
+    background-image: radial-gradient(#EAE0CC 1px, transparent 1px);
+    background-size: 18px 18px;
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+  }
+
+  /* Chunky 3D Pressable Push Buttons */
+  .tactile-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--ink);
+    border-bottom-width: 5px;
+    border-radius: 14px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.1;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 90ms ease-out;
+  }
+}
+
+.tactile-btn:focus-visible {
+  outline: 3px solid var(--sky);
+  outline-offset: 2px;
+}
+
+.tactile-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.tactile-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-mint {
+  background-color: var(--mint);
+  border-bottom-color: var(--mint-shade);
+  color: #FFFFFF;
+}
+
+.btn-coral {
+  background-color: var(--coral);
+  border-bottom-color: var(--coral-shade);
+  color: #FFFFFF;
+}
+
+.btn-amber {
+  background-color: var(--amber);
+  border-bottom-color: var(--amber-shade);
+  color: var(--ink);
+}
+
+.btn-sky {
+  background-color: var(--sky);
+  border-bottom-color: var(--sky-shade);
+  color: #FFFFFF;
+}
+
+.btn-paper {
+  background-color: #FFFFFF;
+  border-bottom-color: #CFC4AE;
+  color: var(--ink);
+}
+
+.btn-paper-active {
+  background-color: var(--amber);
+  border-bottom-color: var(--amber-shade);
+  color: var(--ink);
+}
+
+/* Custom Tactile Range Sliders */
+.tactile-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  background: #F4EDE0;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+
+.tactile-range:focus-visible {
+  outline: 3px solid var(--sky);
+  outline-offset: 3px;
+}
+
+.tactile-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--range-accent, #FFB82E);
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 2px 0 rgba(31, 36, 45, 0.35);
+  cursor: grab;
+  transition: transform 90ms ease-out;
+}
+
+.tactile-range::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.1);
+}
+
+.tactile-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--range-accent, #FFB82E);
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 2px 0 rgba(31, 36, 45, 0.35);
+  cursor: grab;
+}
+
+.tactile-range-amber {
+  --range-accent: #FFB82E;
+}
+
+.tactile-range-sky {
+  --range-accent: #2B95F6;
+}
+
+/* Masking tape decorative corners */
+.masking-tape {
+  position: absolute;
+  width: 58px;
+  height: 18px;
+  background: rgba(255, 224, 150, 0.72);
+  border: 1px dashed rgba(173, 128, 42, 0.48);
+  pointer-events: none;
+}
+
+/* GPU-composited Keyframes (transform & opacity only) */
+@keyframes pinPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@keyframes pipBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(1.5deg);
+  }
+}
+
+@keyframes pipShock {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-3px) rotate(-4deg);
+  }
+  40% {
+    transform: translateX(3px) rotate(4deg);
+  }
+  60% {
+    transform: translateX(-2px) rotate(-2deg);
+  }
+  80% {
+    transform: translateX(2px) rotate(2deg);
+  }
+}
+
+@keyframes pipThink {
+  0%,
+  100% {
+    transform: rotate(-4deg) translateY(0);
+  }
+  50% {
+    transform: rotate(3deg) translateY(-2px);
+  }
+}
+
+@keyframes pipCelebrate {
+  0%,
+  100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  30% {
+    transform: translateY(-7px) scale(1.06) rotate(-5deg);
+  }
+  60% {
+    transform: translateY(-3px) scale(1.03) rotate(5deg);
+  }
+}
+
+@keyframes starTwinkle {
+  0%,
+  100% {
+    transform: scale(0.8) translateY(0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.2) translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@keyframes waveBounce {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-pin-pulse {
+  animation: pinPulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.pip-curious {
+  animation: pipBob 2.8s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.pip-shocked {
+  animation: pipShock 0.55s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.pip-thinking {
+  animation: pipThink 2.2s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.pip-celebrating {
+  animation: pipCelebrate 0.9s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.pip-star {
+  animation: starTwinkle 1.1s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.wave-bar {
+  transform-origin: center;
+  animation: waveBounce 1.15s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pin-pulse,
+  .pip-curious,
+  .pip-shocked,
+  .pip-thinking,
+  .pip-celebrating,
+  .pip-star,
+  .wave-bar {
+    animation: none !important;
+  }
+
+  .tactile-btn {
+    transition: none !important;
+  }
+}
