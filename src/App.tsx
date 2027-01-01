@@ -10,6 +10,8 @@ import {
 } from './types/simulation';
 import { getSampleById, SAMPLES } from './data/samples';
 import { isMuted, playButtonTap, setMuted } from './audio/livingAudio';
+import { prepareSketchImage } from './utils/imagePrep';
+import { analyzeSketchViaApi } from './services/paperlabApi';
 import { HomeScreen } from './screens/HomeScreen';
 import { CameraScreen } from './screens/CameraScreen';
 import { TransformScreen } from './screens/TransformScreen';
@@ -30,10 +32,19 @@ export function App() {
   const [running, setRunning] = useState(false);
   const [uploadedPhoto, setUploadedPhoto] = useState<string | null>(null);
   const [pendingError, setPendingError] = useState(false);
+  const [errorReason, setErrorReason] = useState<string | null>(null);
+  const [waitingForApi, setWaitingForApi] = useState(false);
 
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [behindOpen, setBehindOpen] = useState(false);
+
+  const analyzeAbortRef = useRef<AbortController | null>(null);
+  const pendingResultRef = useRef<{ isError: boolean; reason: string | null; scenario: SampleScenario | null }>({
+    isError: false,
+    reason: null,
+    scenario: null,
+  });
 
   // Living UI: global idle sleepy yawn (>15s) & pointer gaze for Home Pip
   const [sleepy, setSleepy] = useState(false);
@@ -44,7 +55,30 @@ export function App() {
   useEffect(() => {
     const decoded = decodeLabHash(window.location.hash);
     if (decoded) {
-      const target = getSampleById(decoded.sampleId);
+      let target = getSampleById(decoded.sampleId);
+      if (decoded.customEngine) {
+        const fallbackBase = getSampleById(
+          decoded.customEngine === 'buoyancy'
+            ? '04-egg-saltwater'
+            : decoded.customEngine === 'optics'
+              ? '05-optics-prism'
+              : decoded.customMechanicsVariant === 'parabola'
+                ? '02-parabola-guess'
+                : decoded.customMechanicsVariant === 'pulley'
+                  ? '03-pulley-analytic'
+                  : '01-ramp-seesaw',
+        );
+        target = {
+          ...fallbackBase,
+          id: decoded.sampleId,
+          engine: decoded.customEngine,
+          mechanicsVariant: decoded.customMechanicsVariant ?? fallbackBase.mechanicsVariant,
+          buoyancyVariant: decoded.customBuoyancyVariant ?? fallbackBase.buoyancyVariant,
+          title: decoded.customTitle
+            ? { ID: decoded.customTitle, EN: decoded.customTitle }
+            : fallbackBase.title,
+        };
+      }
       setSample(target);
       setGrade(decoded.grade);
       setLang(decoded.lang);
@@ -94,25 +128,98 @@ export function App() {
   }, [muted]);
 
   const handleSelectSample = useCallback((nextSample: SampleScenario) => {
+    analyzeAbortRef.current?.abort();
     setGalleryOpen(false);
     setUploadedPhoto(null);
     setPendingError(false);
-    setSample(nextSample);
+    setErrorReason(null);
+    setWaitingForApi(false);
+    pendingResultRef.current = { isError: false, reason: null, scenario: null };
+    setSample({
+      ...nextSample,
+      behindTheScene: {
+        ...nextSample.behindTheScene,
+        mode: 'sample-preset',
+      },
+    });
     setParams(nextSample.defaultParams);
     setUndoStack([]);
     setRunning(false);
     setScreen('transform');
   }, []);
 
-  const handleConfirmPhoto = useCallback((photoUrl: string, isCatTest: boolean) => {
-    setUploadedPhoto(photoUrl);
-    setPendingError(isCatTest);
-    setRunning(false);
-    setScreen('transform');
-  }, []);
+  const handleConfirmPhoto = useCallback(
+    (photoUrl: string, isCatTest: boolean) => {
+      analyzeAbortRef.current?.abort();
+      const controller = new AbortController();
+      analyzeAbortRef.current = controller;
+
+      setUploadedPhoto(photoUrl);
+      setPendingError(isCatTest);
+      setErrorReason(null);
+      setRunning(false);
+      setWaitingForApi(true);
+      pendingResultRef.current = { isError: isCatTest, reason: null, scenario: null };
+      setScreen('transform');
+
+      void (async () => {
+        let compressedUrl = photoUrl;
+        if (!photoUrl.startsWith('data:image/')) {
+          try {
+            const prepared = await prepareSketchImage(photoUrl, { maxDim: 896, quality: 0.82 });
+            compressedUrl = prepared.dataUrl;
+            if (!controller.signal.aborted) {
+              setUploadedPhoto(compressedUrl);
+            }
+          } catch {
+            compressedUrl = photoUrl;
+          }
+        }
+
+        try {
+          const outcome = await analyzeSketchViaApi(compressedUrl, {
+            lang,
+            grade,
+            isCatTest,
+            signal: controller.signal,
+          });
+          if (controller.signal.aborted) return;
+
+          if (outcome.outcome === 'out_of_scope') {
+            pendingResultRef.current = {
+              isError: true,
+              reason: outcome.reason,
+              scenario: null,
+            };
+            setPendingError(true);
+            setErrorReason(outcome.reason);
+          } else {
+            pendingResultRef.current = {
+              isError: false,
+              reason: null,
+              scenario: outcome.scenario,
+            };
+            setPendingError(false);
+            setErrorReason(null);
+            setSample(outcome.scenario);
+            setParams(outcome.scenario.defaultParams);
+            setUndoStack([]);
+          }
+        } catch {
+          // Aborted or failed: let pendingResultRef fall back safely
+        } finally {
+          if (!controller.signal.aborted) {
+            setWaitingForApi(false);
+          }
+        }
+      })();
+    },
+    [grade, lang],
+  );
 
   const handleTransformComplete = useCallback(() => {
-    if (pendingError) {
+    const res = pendingResultRef.current;
+    if (res.isError || pendingError) {
       setPendingError(false);
       setScreen('error');
     } else {
@@ -176,7 +283,12 @@ export function App() {
         <TransformScreen
           lang={lang}
           paperImage={activePaperImage}
-          onCancel={() => setScreen('camera')}
+          waitingForApi={waitingForApi}
+          onCancel={() => {
+            analyzeAbortRef.current?.abort();
+            setWaitingForApi(false);
+            setScreen('camera');
+          }}
           onOpenBehindScene={() => setBehindOpen(true)}
           onComplete={handleTransformComplete}
         />
@@ -217,6 +329,7 @@ export function App() {
       {screen === 'error' && (
         <ErrorScreen
           lang={lang}
+          reason={errorReason}
           onRetake={() => setScreen('camera')}
           onOpenGallery={() => setGalleryOpen(true)}
           onPickTopic={(id) => handleSelectSample(getSampleById(id))}

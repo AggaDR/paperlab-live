@@ -1,4 +1,30 @@
 {
+  "functions": {
+    "api/analyze-sketch.ts": {
+      "maxDuration": 30
+    },
+    "api/socratic-hint.ts": {
+      "maxDuration": 15
+    },
+    "api/health.ts": {
+      "maxDuration": 10
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

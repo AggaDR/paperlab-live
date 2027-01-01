@@ -7,6 +7,7 @@ import { playButtonTap } from '../audio/livingAudio';
 interface TransformScreenProps {
   lang: LangCode;
   paperImage: string;
+  waitingForApi?: boolean;
   onCancel: () => void;
   onOpenBehindScene: () => void;
   onComplete: () => void;
@@ -15,22 +16,30 @@ interface TransformScreenProps {
 export const TransformScreen: React.FC<TransformScreenProps> = ({
   lang,
   paperImage,
+  waitingForApi = false,
   onCancel,
   onOpenBehindScene,
   onComplete,
 }) => {
   const t = COPY[lang];
   const [progress, setProgress] = useState(12);
+  const waitingRef = React.useRef(waitingForApi);
+  waitingRef.current = waitingForApi;
+  const completedRef = React.useRef(false);
 
   useEffect(() => {
+    completedRef.current = false;
     const start = performance.now();
-    const duration = 2650;
+    const minDuration = 1850;
     let raf = 0;
 
     const tick = (now: number) => {
-      const pct = Math.min(100, ((now - start) / duration) * 100);
+      const elapsed = now - start;
+      const rawPct = (elapsed / minDuration) * 100;
+      const pct = waitingRef.current ? Math.min(88, rawPct) : Math.min(100, rawPct);
       setProgress(pct);
-      if (pct >= 100) {
+      if (pct >= 100 && !waitingRef.current && !completedRef.current) {
+        completedRef.current = true;
         onComplete();
         return;
       }

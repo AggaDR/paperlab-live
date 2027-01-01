@@ -7,7 +7,7 @@ import {
   SampleScenario,
 } from '../types/simulation';
 import { COPY } from '../i18n/copy';
-import { buildQrMatrix } from '../utils/qrMatrix';
+import { buildQrMatrix, getQrQuietZone } from '../utils/qrMatrix';
 import { playButtonTap, playSuccessChime } from '../audio/livingAudio';
 
 interface ShareModalProps {
@@ -32,12 +32,33 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [savedPng, setSavedPng] = useState(false);
 
   const shareUrl = useMemo(() => {
-    const hash = encodeLabHash({ sampleId: sample.id, grade, lang, params });
-    const base = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : 'https://aggadr.github.io/paperlab-live/';
+    const isCustom = sample.id.startsWith('scan-');
+    const hash = encodeLabHash({
+      sampleId: sample.id,
+      grade,
+      lang,
+      params,
+      ...(isCustom
+        ? {
+            customEngine: sample.engine,
+            customMechanicsVariant: sample.mechanicsVariant,
+            customBuoyancyVariant: sample.buoyancyVariant,
+            customTitle: sample.title[lang],
+          }
+        : {}),
+    });
+    const base =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}`
+        : 'https://aggadr.github.io/paperlab-live/';
     return `${base}${hash}`;
-  }, [sample.id, grade, lang, params]);
+  }, [sample, grade, lang, params]);
 
   const qrMatrix = useMemo(() => buildQrMatrix(shareUrl), [shareUrl]);
+  const qrSize = qrMatrix.length;
+  const quiet = getQrQuietZone();
+  const qrViewBox = qrSize + quiet * 2;
+  const sizeBadge = `~${shareUrl.length} B`;
 
   if (!open) return null;
 
@@ -78,37 +99,43 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     ctx.font = '700 22px "JetBrains Mono", monospace';
     ctx.fillText(`PAPERLAB LIVE · ${sample.code}`, 104, 140);
     ctx.fillStyle = '#11131A';
-    ctx.font = '800 44px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(sample.title[lang], 104, 200);
+    ctx.font = '800 42px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(sample.title[lang].slice(0, 26), 104, 198);
     ctx.fillStyle = '#5C6478';
-    ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`${sample.subtitle[lang]} · Mode ${grade}`, 104, 240);
+    ctx.font = '600 23px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`${sample.subtitle[lang].slice(0, 36)} · Mode ${grade}`, 104, 238);
 
-    // QR box
-    const qSize = 360;
-    const cell = qSize / qrMatrix.length;
-    const qx = 200;
-    const qy = 300;
-    ctx.fillStyle = '#F7F5F0';
-    ctx.beginPath();
-    ctx.roundRect(qx - 24, qy - 24, qSize + 48, qSize + 48, 28);
-    ctx.fill();
+    // Scannable QR box with integer pixel modules and 4-module pure white quiet zone
+    const totalMods = qrSize + quiet * 2;
+    const modulePx = Math.max(4, Math.floor(380 / totalMods));
+    const fullPx = modulePx * totalMods;
+    const qx = Math.floor((760 - fullPx) / 2);
+    const qy = 286;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(qx, qy, fullPx, fullPx);
+    ctx.strokeStyle = 'rgba(17,19,26,0.08)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(qx, qy, fullPx, fullPx);
+
     ctx.fillStyle = '#11131A';
-    qrMatrix.forEach((row, r) => {
-      row.forEach((bit, c) => {
-        if (bit) {
-          ctx.fillRect(qx + c * cell, qy + r * cell, Math.ceil(cell), Math.ceil(cell));
+    for (let r = 0; r < qrSize; r += 1) {
+      for (let c = 0; c < qrSize; c += 1) {
+        if (qrMatrix[r][c]) {
+          ctx.fillRect(qx + (c + quiet) * modulePx, qy + (r + quiet) * modulePx, modulePx, modulePx);
         }
-      });
-    });
+      }
+    }
 
     ctx.fillStyle = '#056648';
     ctx.font = '700 20px "JetBrains Mono", monospace';
-    ctx.fillText('~1.8 KB URL HASH · 0 DATABASE · 60 FPS', 152, 760);
+    ctx.textAlign = 'center';
+    ctx.fillText(`${sizeBadge} URL HASH · 0 DATABASE · 60 FPS`, 380, 748);
 
     ctx.fillStyle = '#4A5164';
     ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('Built by AGGADR LABS · Agga Dywika Robbiantama', 130, 845);
+    ctx.fillText('Built by AGGADR LABS · Agga Dywika Robbiantama', 380, 845);
+    ctx.textAlign = 'left';
 
     const a = document.createElement('a');
     a.href = canvas.toDataURL('image/png');
@@ -146,10 +173,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
         {/* Physical Collectible Card */}
         <div className="rounded-[24px] bg-gradient-to-br from-white via-[#FAF7F0] to-[#ECF9F4] p-3.5 border border-white shadow-[0_14px_34px_rgba(17,19,26,0.12)] mb-4">
-          <div className="relative h-36 rounded-2xl overflow-hidden mb-3">
+          <div className="relative h-32 rounded-2xl overflow-hidden mb-3">
             <img src={sample.thumbImage} alt={sample.title[lang]} className="w-full h-full object-cover" />
             <span className="absolute top-2.5 left-2.5 rounded-full bg-[#E2FAF0]/95 border border-[#10B981]/40 px-2.5 py-0.5 text-[10px] font-bold text-[#056648]">
-              ✓ Python Verified
+              {sample.behindTheScene.pythonVerified ? '✓ Python Verified' : '✓ QR Scannable'}
             </span>
             <span className="glass-pill absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold">
               Mode {grade}
@@ -165,31 +192,48 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 {sample.title[lang]}
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className="rounded-full bg-[#10B981]/15 px-2 py-0.5 text-[10px] font-bold text-[#056648]">~1.8 KB</span>
+                <span className="rounded-full bg-[#10B981]/15 px-2 py-0.5 text-[10px] font-bold text-[#056648]">{sizeBadge}</span>
                 <span className="rounded-full bg-[#1E78FF]/15 px-2 py-0.5 text-[10px] font-bold text-[#124EB3]">0 DB</span>
                 <span className="rounded-full bg-[#F59E0B]/15 px-2 py-0.5 text-[10px] font-bold text-[#9A5504]">60 FPS</span>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white p-2 border border-black/8 shadow-sm shrink-0">
-              <svg viewBox="0 0 25 25" width="96" height="96" xmlns="http://www.w3.org/2000/svg">
-                <rect x="0" y="0" width="25" height="25" rx="2" fill="#FFFFFF" />
+            <div className="rounded-2xl bg-white p-1 border border-black/10 shadow-sm shrink-0">
+              <svg
+                data-testid="share-qr-svg"
+                viewBox={`0 0 ${qrViewBox} ${qrViewBox}`}
+                width="136"
+                height="136"
+                shapeRendering="crispEdges"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="Scannable QR code for experiment link"
+              >
+                <rect x="0" y="0" width={qrViewBox} height={qrViewBox} fill="#FFFFFF" />
                 {qrMatrix.map((row, r) =>
                   row.map((bit, c) =>
                     bit ? (
-                      <rect key={`${r}-${c}`} x={c + 2} y={r + 2} width="1" height="1" rx="0.16" fill="#11131A" />
+                      <rect
+                        key={`${r}-${c}`}
+                        x={c + quiet}
+                        y={r + quiet}
+                        width="1.02"
+                        height="1.02"
+                        fill="#11131A"
+                      />
                     ) : null,
                   ),
                 )}
-                <rect x="10.2" y="10.2" width="4.6" height="4.6" rx="1.2" fill="#FFFDF7" />
-                <circle cx="12.5" cy="12.5" r="1.4" fill="#FF5A36" />
               </svg>
             </div>
           </div>
         </div>
 
         {/* URL Hash Preview */}
-        <div className="font-mono-tech text-[11px] text-[#4A5164] bg-white/80 border border-black/8 rounded-full px-3.5 py-2 truncate mb-3">
+        <div
+          data-testid="share-url-preview"
+          className="font-mono-tech text-[11px] text-[#4A5164] bg-white/80 border border-black/8 rounded-full px-3.5 py-2 truncate mb-3"
+        >
           {shareUrl}
         </div>
 

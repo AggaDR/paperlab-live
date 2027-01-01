@@ -21,6 +21,7 @@ import {
   playSuccessChime,
   playWaterSplash,
 } from '../audio/livingAudio';
+import { fetchSocraticHintViaApi } from '../services/paperlabApi';
 
 interface LabScreenProps {
   sample: SampleScenario;
@@ -73,9 +74,13 @@ export const LabScreen: React.FC<LabScreenProps> = ({
 }) => {
   const t = COPY[lang];
   const simRef = useRef<SimCanvasHandle>(null);
+  const hintReqIdRef = useRef(0);
   const [compareActive, setCompareActive] = useState(false);
   const [activeSlider, setActiveSlider] = useState<SliderTarget>(null);
   const [hintOpen, setHintOpen] = useState(false);
+  const [hintLoading, setHintLoading] = useState(false);
+  const [liveHint, setLiveHint] = useState<string | null>(null);
+  const [hintLiveGemini, setHintLiveGemini] = useState(false);
   const [pipPose, setPipPose] = useState<PipPose>('curious');
   const [pipBubble, setPipBubble] = useState<string | null>(null);
   const [snap, setSnap] = useState<LiveSimSnapshot>({
@@ -89,11 +94,42 @@ export const LabScreen: React.FC<LabScreenProps> = ({
 
   // Reset contextual slider & hint on sample change
   useEffect(() => {
+    hintReqIdRef.current += 1;
     setActiveSlider(null);
     setHintOpen(false);
+    setHintLoading(false);
+    setLiveHint(null);
+    setHintLiveGemini(false);
     setPipPose('curious');
     setPipBubble(null);
   }, [sample.id]);
+
+  const requestHint = useCallback(async () => {
+    const reqId = hintReqIdRef.current + 1;
+    hintReqIdRef.current = reqId;
+    setHintLoading(true);
+    setPipPose('thinking');
+    setHintLiveGemini(false);
+    const res = await fetchSocraticHintViaApi({
+      sample,
+      grade,
+      lang,
+      params,
+      outcome: snap.outcome,
+    });
+    if (hintReqIdRef.current !== reqId) return;
+    setHintLoading(false);
+    setLiveHint(res.hint);
+    setHintLiveGemini(res.liveGemini);
+    setPipBubble(res.hint);
+  }, [sample, grade, lang, params, snap.outcome]);
+
+  // Refresh open hint cleanly when grade or lang switches
+  useEffect(() => {
+    if (!hintOpen) return;
+    void requestHint();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grade, lang]);
 
   // Rainbow starry reaction for Pip
   useEffect(() => {
@@ -146,21 +182,31 @@ export const LabScreen: React.FC<LabScreenProps> = ({
 
   const handleReset = () => {
     playButtonTap();
+    hintReqIdRef.current += 1;
     simRef.current?.reset();
     setPipPose('curious');
     setPipBubble(null);
     setHintOpen(false);
+    setHintLoading(false);
+    setLiveHint(null);
+    setHintLiveGemini(false);
     onReset();
   };
 
   const handleHint = () => {
     playButtonTap();
-    setHintOpen((v) => {
-      const next = !v;
-      setPipPose(next ? 'thinking' : 'curious');
-      setPipBubble(next ? sample.hints[grade][lang] : null);
-      return next;
-    });
+    if (hintOpen) {
+      hintReqIdRef.current += 1;
+      setHintOpen(false);
+      setHintLoading(false);
+      setLiveHint(null);
+      setHintLiveGemini(false);
+      setPipPose('curious');
+      setPipBubble(null);
+      return;
+    }
+    setHintOpen(true);
+    void requestHint();
   };
 
   const stageBg =
@@ -171,7 +217,11 @@ export const LabScreen: React.FC<LabScreenProps> = ({
         : 'linear-gradient(178deg, #FFF7EA 0%, #F5FBF6 52%, #E6F7F0 100%)';
 
   const densityLabel = (1 + params.salinity).toFixed(2);
-  const bubbleText = hintOpen ? sample.hints[grade][lang] : pipBubble;
+  const bubbleText = hintOpen
+    ? hintLoading
+      ? t.hintLoading
+      : liveHint || sample.hints[grade][lang]
+    : pipBubble;
 
   return (
     <div
@@ -278,8 +328,16 @@ export const LabScreen: React.FC<LabScreenProps> = ({
               />
             </div>
             {bubbleText && (
-              <div className="glass-sheet anim-pop-spring pointer-events-auto mb-2 max-w-[240px] sm:max-w-[250px] rounded-2xl px-3 py-2 text-[11px] sm:text-xs font-semibold leading-snug text-[#1E2432]">
-                {bubbleText}
+              <div
+                data-testid="pip-bubble"
+                className="glass-sheet anim-pop-spring pointer-events-auto mb-2 max-w-[240px] sm:max-w-[260px] rounded-2xl px-3 py-2 text-[11px] sm:text-xs font-semibold leading-snug text-[#1E2432]"
+              >
+                <div>{bubbleText}</div>
+                {hintOpen && !hintLoading && hintLiveGemini && (
+                  <div className="mt-1 font-mono-tech text-[9px] font-bold text-[#056648]">
+                    ✦ gemini-3.5-flash-lite
+                  </div>
+                )}
               </div>
             )}
           </div>

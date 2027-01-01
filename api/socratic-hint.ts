@@ -1,32 +1,70 @@
-interface ApiRequest {
-  method?: string;
-  body?: unknown;
-}
+import { generateSocraticHint } from './_lib/geminiPipeline.js';
+import {
+  ApiRequest,
+  ApiResponse,
+  handlePreflight,
+  HttpInputError,
+  readJsonBody,
+  setCorsAndSecurityHeaders,
+} from './_lib/http.js';
+import { EngineKind, GradeMode, LangCode, MechanicsVariant } from './_lib/physicsVerify.js';
 
-interface ApiResponse {
-  status(code: number): ApiResponse;
-  json(payload: Record<string, unknown>): void;
-}
+export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
+  if (handlePreflight(req, res)) return;
+  setCorsAndSecurityHeaders(res);
 
-/**
- * Phase 2 serverless stub for Socratic voice & hint synthesis with Pip.
- * Will accept the current SimulationSpec plus simulation status and return
- * a concise 1-2 sentence Socratic nudge and optional audio stream.
- */
-export default function handler(req: ApiRequest, res: ApiResponse): void {
   if (req.method !== 'POST') {
     res.status(405).json({
       ok: false,
-      error: 'Method not allowed. Use POST with current simulation telemetry.',
+      error: 'Method not allowed. Use POST with { engine, grade, lang, params }.',
     });
     return;
   }
 
-  res.status(501).json({
-    ok: false,
-    phase: 'phase-2-stub',
-    schemaVersion: '1.0',
-    message:
-      'Live Gemini Socratic voice hints connect in Phase 2. Built-in Socratic prompts are active in Phase 1.',
-  });
+  try {
+    const body = await readJsonBody(req, 64_000);
+    const rawEngine = body.engine;
+    if (rawEngine !== 'mechanics' && rawEngine !== 'buoyancy' && rawEngine !== 'optics') {
+      res.status(400).json({
+        ok: false,
+        error: 'Invalid engine. Expected mechanics, buoyancy, or optics.',
+      });
+      return;
+    }
+    const engine: EngineKind = rawEngine;
+    const mechanicsVariant: MechanicsVariant | undefined =
+      body.mechanicsVariant === 'parabola' ||
+      body.mechanicsVariant === 'pulley' ||
+      body.mechanicsVariant === 'ramp-seesaw'
+        ? body.mechanicsVariant
+        : undefined;
+    const grade: GradeMode =
+      body.grade === 'SD' || body.grade === 'SMP' || body.grade === 'SMA' ? body.grade : 'SMP';
+    const lang: LangCode = body.lang === 'EN' ? 'EN' : 'ID';
+    const params =
+      body.params && typeof body.params === 'object' && !Array.isArray(body.params)
+        ? (body.params as Record<string, unknown>)
+        : {};
+    const outcome = typeof body.outcome === 'string' ? body.outcome.slice(0, 24) : undefined;
+
+    const result = await generateSocraticHint({
+      engine,
+      mechanicsVariant,
+      grade,
+      lang,
+      params,
+      outcome,
+    });
+
+    res.status(200).json({ ok: true, ...result });
+  } catch (err) {
+    if (err instanceof HttpInputError) {
+      res.status(err.statusCode).json({ ok: false, error: err.message });
+      return;
+    }
+    res.status(500).json({
+      ok: false,
+      error: 'Unexpected error while generating hint.',
+    });
+  }
 }

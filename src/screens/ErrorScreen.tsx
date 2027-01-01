@@ -6,6 +6,7 @@ import { playButtonTap } from '../audio/livingAudio';
 
 interface ErrorScreenProps {
   lang: LangCode;
+  reason?: string | null;
   onRetake: () => void;
   onOpenGallery: () => void;
   onPickTopic: (sampleId: string) => void;
@@ -13,6 +14,7 @@ interface ErrorScreenProps {
 
 export const ErrorScreen: React.FC<ErrorScreenProps> = ({
   lang,
+  reason = null,
   onRetake,
   onOpenGallery,
   onPickTopic,
@@ -34,6 +36,14 @@ export const ErrorScreen: React.FC<ErrorScreenProps> = ({
           {t.errorTitle}
         </h1>
         <p className="mt-2 text-xs sm:text-sm text-[#5C6478]">{t.errorSub}</p>
+        {reason && (
+          <p
+            data-testid="error-reason"
+            className="mt-2 inline-block rounded-full bg-white/75 border border-black/8 px-3 py-1 text-[11px] font-semibold text-[#4A5164]"
+          >
+            {reason}
+          </p>
+        )}
       </div>
 
       {/* Puzzled Pip + Crumpled Paper & Sleeping Cat Doodle */}

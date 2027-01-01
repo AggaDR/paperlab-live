@@ -24,6 +24,7 @@ export const COPY: Record<
     bringToLife: string;
     camReady: string;
     camDark: string;
+    camBlurry: string;
     camSimulateDark: string;
     camSimulateLight: string;
     camTestCat: string;
@@ -37,6 +38,7 @@ export const COPY: Record<
     reset: string;
     undo: string;
     hint: string;
+    hintLoading: string;
     tapObjectPrompt: string;
     addSalt: string;
     toggleNormal: string;
@@ -62,6 +64,10 @@ export const COPY: Record<
     drawerTitle: string;
     drawerBadge: string;
     drawerNote: string;
+    drawerNoteLive: string;
+    drawerNotePreset: string;
+    drawerNoteOffline: string;
+    pythonStdoutLabel: string;
     originalSketch: string;
     verifiedPython: string;
     pipYawn: string;
@@ -95,6 +101,7 @@ export const COPY: Record<
     bringToLife: 'Hidupkan Kertas Ini',
     camReady: 'Kertas Terdeteksi · Terang & Tajam',
     camDark: 'Sedikit gelap · Arahkan ke cahaya',
+    camBlurry: 'Agak buram · Tahan kamera sebentar',
     camSimulateDark: 'Uji Gelap',
     camSimulateLight: 'Terang Normal',
     camTestCat: 'Uji Foto Kucing',
@@ -108,6 +115,7 @@ export const COPY: Record<
     reset: 'Reset',
     undo: 'Undo',
     hint: 'Hint',
+    hintLoading: 'Pip sedang merangkai petunjuk...',
     tapObjectPrompt: 'Ketuk objek untuk membuka slider',
     addSalt: '+ Tambah Garam',
     toggleNormal: 'Sinar Normal',
@@ -131,8 +139,12 @@ export const COPY: Record<
     savePng: 'Simpan Kartu PNG',
     savedPng: 'Tersimpan!',
     drawerTitle: 'Behind the scene',
-    drawerBadge: 'PREVIEW FASE 2',
-    drawerNote: 'Simulasi data lokal aktif. Panggilan live Gemini API & Python Sandbox dihubungkan pada Fase 3.',
+    drawerBadge: 'FASE 3 LIVE PIPELINE',
+    drawerNote: 'Jalur serverless /api siap menerima kunci API server untuk verifikasi Python Sandbox.',
+    drawerNoteLive: 'Analisis live selesai lewat gemini-decision-2 dan mesin simulasi Gemini tanpa membocorkan API key ke browser.',
+    drawerNotePreset: 'Sampel Oriel 1-klik berjalan instan (0 kuota AI). Unggah foto kertas lewat Scan Paper untuk menguji pipeline live.',
+    drawerNoteOffline: 'Server saat ini memakai verifikasi lokal anti-crash sehingga eksperimen tetap lancar dimainkan.',
+    pythonStdoutLabel: 'Python Sandbox stdout',
     originalSketch: 'Foto Kertas Asli',
     verifiedPython: 'Verified by Gemini Python Sandbox',
     pipYawn: 'Hoaam... masih siap bermain!',
@@ -165,6 +177,7 @@ export const COPY: Record<
     bringToLife: 'Bring Paper to Life',
     camReady: 'Paper Detected · Bright & Sharp',
     camDark: 'A bit dim · Move toward daylight',
+    camBlurry: 'Slightly blurry · Hold steady for a beat',
     camSimulateDark: 'Test Dim',
     camSimulateLight: 'Bright View',
     camTestCat: 'Test Cat Doodle',
@@ -178,6 +191,7 @@ export const COPY: Record<
     reset: 'Reset',
     undo: 'Undo',
     hint: 'Hint',
+    hintLoading: 'Pip is crafting a hint...',
     tapObjectPrompt: 'Tap an object to open its slider',
     addSalt: '+ Add Salt',
     toggleNormal: 'Normal Ray',
@@ -201,8 +215,12 @@ export const COPY: Record<
     savePng: 'Save Card PNG',
     savedPng: 'Saved!',
     drawerTitle: 'Behind the scene',
-    drawerBadge: 'PHASE 2 PREVIEW',
-    drawerNote: 'Running interactive local data. Live Gemini API and Python Sandbox connect in Phase 3.',
+    drawerBadge: 'PHASE 3 LIVE PIPELINE',
+    drawerNote: 'Serverless /api pipeline is ready for a server-side API key and Python Sandbox verification.',
+    drawerNoteLive: 'Live analysis ran through gemini-decision-2 and Gemini Interactions with zero client-side key exposure.',
+    drawerNotePreset: 'Instant 1-click Oriel sample (0 AI quota). Upload a sketch via Scan Paper to trigger the live pipeline.',
+    drawerNoteOffline: 'Currently running the anti-crash local verifier so the experiment stays playable offline.',
+    pythonStdoutLabel: 'Python Sandbox stdout',
     originalSketch: 'Original Paper Photo',
     verifiedPython: 'Verified by Gemini Python Sandbox',
     pipYawn: 'Yawn... ready whenever!',

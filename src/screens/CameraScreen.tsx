@@ -2,6 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { LangCode } from '../types/simulation';
 import { COPY } from '../i18n/copy';
 import { playButtonTap, playGoldenScan } from '../audio/livingAudio';
+import {
+  PreparedSketchImage,
+  prepareSketchImage,
+  prepareVideoFrame,
+} from '../utils/imagePrep';
 
 interface CameraScreenProps {
   lang: LangCode;
@@ -28,6 +33,8 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
     initialPhoto || './art/sample-ramp-paper.webp',
   );
   const [captured, setCaptured] = useState(Boolean(initialPhoto));
+  const [quality, setQuality] = useState<PreparedSketchImage | null>(null);
+  const [preparing, setPreparing] = useState(false);
 
   useEffect(() => {
     if (initialPhoto) return;
@@ -52,40 +59,75 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
     };
   }, [initialPhoto]);
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        playButtonTap();
-        setPreviewUrl(reader.result);
-        setCaptured(true);
-        setCatTest(false);
-        setSimDark(false);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleShutter = () => {
     playButtonTap();
-    if (liveCamera && videoRef.current) {
-      const c = document.createElement('canvas');
-      c.width = Math.min(900, videoRef.current.videoWidth || 720);
-      c.height = Math.round(
-        (c.width * (videoRef.current.videoHeight || 540)) / (videoRef.current.videoWidth || 720),
-      );
-      const ctx = c.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(videoRef.current, 0, 0, c.width, c.height);
-        setPreviewUrl(c.toDataURL('image/jpeg', 0.85));
-      }
+    setPreparing(true);
+    try {
+      const prepared = await prepareSketchImage(file, { maxDim: 896, quality: 0.82 });
+      setPreviewUrl(prepared.dataUrl);
+      setQuality(prepared);
+      setCaptured(true);
+      setCatTest(false);
+      setSimDark(false);
+    } catch {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setPreviewUrl(reader.result);
+          setCaptured(true);
+          setCatTest(false);
+          setSimDark(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } finally {
+      setPreparing(false);
     }
-    setCaptured(true);
   };
 
-  const bracketColor = simDark ? '#F59E0B' : '#10B981';
+  const handleShutter = async () => {
+    playButtonTap();
+    setPreparing(true);
+    try {
+      if (liveCamera && videoRef.current) {
+        const frame = prepareVideoFrame(videoRef.current, 896, 0.82);
+        if (frame) {
+          setPreviewUrl(frame.dataUrl);
+          setQuality(frame);
+        }
+      } else {
+        const prepared = await prepareSketchImage(
+          catTest ? './art/error-cat-doodle.webp' : previewUrl,
+          { maxDim: 896, quality: 0.82 },
+        );
+        setPreviewUrl(prepared.dataUrl);
+        setQuality(prepared);
+      }
+    } catch {
+      // keep existing preview
+    } finally {
+      setPreparing(false);
+      setCaptured(true);
+    }
+  };
+
+  const warnDark = simDark || Boolean(quality?.isDark);
+  const warnBlur = !warnDark && Boolean(quality?.isBlurry);
+  const bracketColor = warnDark || warnBlur ? '#F59E0B' : '#10B981';
+
+  const statusText = preparing
+    ? lang === 'ID'
+      ? 'Memeriksa terang & ketajaman...'
+      : 'Checking lighting & sharpness...'
+    : warnDark
+      ? `☀ ${t.camDark}`
+      : warnBlur
+        ? `◎ ${t.camBlurry}`
+        : quality
+          ? `✓ ${t.camReady} · ${quality.width}×${quality.height} (${quality.sizeKB} KB)`
+          : `✓ ${t.camReady}`;
 
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#141720]">
@@ -170,13 +212,14 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
 
         {/* Single Floating Quality Status Pill */}
         <div
-          className={`anim-pop-spring rounded-full px-4 py-1.5 text-xs font-extrabold shadow-lg backdrop-blur-md border ${
-            simDark
+          data-testid="camera-quality-pill"
+          className={`anim-pop-spring rounded-full px-4 py-1.5 text-xs font-extrabold shadow-lg backdrop-blur-md border text-center ${
+            warnDark || warnBlur
               ? 'bg-[#FFF6DB]/92 border-[#F59E0B]/50 text-[#9A5504]'
               : 'bg-[#E2FAF0]/92 border-[#10B981]/50 text-[#056648]'
           }`}
         >
-          {simDark ? `☀ ${t.camDark}` : `✓ ${t.camReady}`}
+          {statusText}
         </div>
       </div>
 
@@ -261,6 +304,7 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
                 playButtonTap();
                 setCaptured(false);
                 setCatTest(false);
+                setQuality(null);
                 setPreviewUrl('./art/sample-ramp-paper.webp');
               }}
               className="glass-pill spring-btn h-12 min-h-[48px] rounded-full px-4 text-xs font-extrabold shadow-none"
@@ -269,11 +313,25 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => {
+              disabled={preparing}
+              onClick={async () => {
                 playGoldenScan();
-                onConfirmPhoto(catTest ? './art/error-cat-doodle.webp' : previewUrl, catTest);
+                const targetUrl = catTest ? './art/error-cat-doodle.webp' : previewUrl;
+                if (targetUrl.startsWith('data:image/')) {
+                  onConfirmPhoto(targetUrl, catTest);
+                  return;
+                }
+                setPreparing(true);
+                try {
+                  const prepared = await prepareSketchImage(targetUrl, { maxDim: 896, quality: 0.82 });
+                  onConfirmPhoto(prepared.dataUrl, catTest);
+                } catch {
+                  onConfirmPhoto(targetUrl, catTest);
+                } finally {
+                  setPreparing(false);
+                }
               }}
-              className="obsidian-pill spring-btn h-12 min-h-[48px] rounded-full px-5 text-xs sm:text-sm font-extrabold"
+              className="obsidian-pill spring-btn h-12 min-h-[48px] rounded-full px-5 text-xs sm:text-sm font-extrabold disabled:opacity-60"
             >
               ✦ {t.bringToLife}
             </button>
