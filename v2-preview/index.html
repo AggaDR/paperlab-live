@@ -1,0 +1,2421 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#EAE8E1" />
+    <title>PAPERLAB // V2 Precision Workbench Preview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --chassis: #EAE8E1;
+        --chassis-dark: #DEDAD0;
+        --paper: #F7F6F2;
+        --surface: #FFFFFF;
+        --ink: #141619;
+        --ink-soft: #4A4D52;
+        --ink-muted: #7C7F85;
+        --line: #CFCBC0;
+        --line-strong: #141619;
+        --signal: #FF4F17;
+        --signal-soft: rgba(255, 79, 23, 0.12);
+        --cobalt: #1B5CFF;
+        --cobalt-soft: rgba(27, 92, 255, 0.11);
+        --emerald: #0B8F6A;
+        --emerald-soft: rgba(11, 143, 106, 0.12);
+        --brass: #C8922A;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: var(--chassis);
+        color: var(--ink);
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .mono {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Full-screen Hardware Instrument Shell */
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      /* Top Machined Bezel Header */
+      .top-bar {
+        flex-shrink: 0;
+        height: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px;
+        background: var(--chassis);
+        border-bottom: 1px solid var(--line);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+        gap: 8px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .led-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--signal);
+        box-shadow: 0 0 0 1px rgba(20, 22, 25, 0.2);
+        flex-shrink: 0;
+      }
+
+      .led-dot.solved {
+        background: var(--emerald);
+      }
+
+      .brand-title {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .brand-sub {
+        font-size: 10px;
+        color: var(--ink-muted);
+        padding-left: 6px;
+        border-left: 1px solid var(--line);
+        white-space: nowrap;
+      }
+
+      @media (max-width: 520px) {
+        .brand-sub {
+          display: none;
+        }
+      }
+
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      /* Machined Hardware Micro-Buttons */
+      .hw-btn {
+        height: 32px;
+        min-width: 34px;
+        padding: 0 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        border-radius: 5px;
+        border: 1px solid #B9B4A8;
+        background: linear-gradient(180deg, #FAF9F5 0%, #E7E4DC 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          0 1px 0 rgba(20, 22, 25, 0.12);
+        color: var(--ink);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 70ms ease, background 120ms ease;
+      }
+
+      .hw-btn:active {
+        transform: translateY(1px);
+        background: #DFDCD3;
+      }
+
+      .hw-btn.active {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: #FFFFFF;
+        box-shadow: none;
+      }
+
+      .hw-btn.signal {
+        border-color: #C8380B;
+        background: linear-gradient(180deg, #FF5E2B 0%, #EE430D 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.35),
+          0 1px 0 rgba(20, 22, 25, 0.18);
+        color: #FFFFFF;
+      }
+
+      .hw-btn.signal:active {
+        background: #D93B09;
+      }
+
+      /* 4-Domain Universal Module Strip */
+      .module-strip {
+        flex-shrink: 0;
+        height: 38px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        background: var(--chassis-dark);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .mod-tab {
+        position: relative;
+        border: none;
+        border-right: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink-soft);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        padding: 0 4px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: background 120ms ease, color 120ms ease;
+      }
+
+      .mod-tab:last-child {
+        border-right: none;
+      }
+
+      .mod-tab.active {
+        background: var(--paper);
+        color: var(--ink);
+        font-weight: 700;
+      }
+
+      .mod-tab.active::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2.5px;
+        background: var(--signal);
+      }
+
+      .mod-num {
+        color: var(--ink-muted);
+        font-size: 9.5px;
+      }
+
+      .mod-tab.active .mod-num {
+        color: var(--signal);
+      }
+
+      /* Center Full-Bleed Workbench Stage */
+      .stage-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        background: var(--paper);
+        overflow: hidden;
+      }
+
+      #simCanvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+
+      #simCanvas:active {
+        cursor: grabbing;
+      }
+
+      /* Subtle Top-Left & Top-Right Instrument HUD Overlays */
+      .hud-top-left {
+        position: absolute;
+        top: 10px;
+        left: 12px;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .ai-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 8px;
+        border-radius: 4px;
+        background: rgba(247, 246, 242, 0.88);
+        border: 1px solid rgba(20, 22, 25, 0.16);
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--ink-soft);
+        backdrop-filter: blur(4px);
+      }
+
+      .ai-chip-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--emerald);
+      }
+
+      .hud-top-right {
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 9px;
+        border-radius: 4px;
+        background: rgba(247, 246, 242, 0.9);
+        border: 1px solid rgba(20, 22, 25, 0.16);
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--ink-soft);
+      }
+
+      .legend-line-guess {
+        width: 12px;
+        height: 0;
+        border-top: 2px dashed var(--cobalt);
+      }
+
+      .legend-line-real {
+        width: 12px;
+        height: 2px;
+        background: var(--signal);
+      }
+
+      @media (max-width: 460px) {
+        .ai-chip-extra {
+          display: none;
+        }
+      }
+
+      /* Live Telemetry Readout Pill Floating Bottom-Left of Stage */
+      .telemetry-strip {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 8px;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .telem-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid rgba(20, 22, 25, 0.2);
+        border-radius: 5px;
+        padding: 4px 8px;
+        box-shadow: 0 2px 6px rgba(20, 22, 25, 0.05);
+      }
+
+      .telem-kv {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .telem-kv span {
+        color: var(--ink-muted);
+        margin-right: 3px;
+      }
+
+      .telem-sep {
+        width: 1px;
+        height: 11px;
+        background: var(--line);
+      }
+
+      .status-badge {
+        padding: 4px 9px;
+        border-radius: 5px;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        border: 1px solid;
+      }
+
+      .status-badge.mismatch {
+        background: #FFF1EC;
+        border-color: #F5B29B;
+        color: #C93508;
+      }
+
+      .status-badge.solved {
+        background: #E8F8F2;
+        border-color: #8FD6C1;
+        color: #087355;
+      }
+
+      /* Bottom Machined Instrument Console (Zero Overlap) */
+      .bottom-console {
+        flex-shrink: 0;
+        background: var(--chassis);
+        border-top: 1px solid #BDB8AC;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+        padding: 8px 12px calc(9px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      /* Row 1: Minimalist Socratic Voice Prompt */
+      .socratic-row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 30px;
+      }
+
+      .voice-orb {
+        flex-shrink: 0;
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        background: var(--ink);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        cursor: pointer;
+      }
+
+      .voice-orb.solved {
+        background: var(--emerald);
+      }
+
+      .v-bar {
+        width: 2px;
+        background: #FFFFFF;
+        border-radius: 1px;
+        animation: vPulse 1.1s ease-in-out infinite;
+      }
+
+      .v-bar:nth-child(1) {
+        height: 7px;
+        animation-delay: 0s;
+      }
+      .v-bar:nth-child(2) {
+        height: 13px;
+        animation-delay: 0.16s;
+      }
+      .v-bar:nth-child(3) {
+        height: 10px;
+        animation-delay: 0.32s;
+      }
+      .v-bar:nth-child(4) {
+        height: 6px;
+        animation-delay: 0.48s;
+      }
+
+      @keyframes vPulse {
+        0%,
+        100% {
+          transform: scaleY(0.55);
+        }
+        50% {
+          transform: scaleY(1.1);
+        }
+      }
+
+      .socratic-text {
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        line-height: 1.35;
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      /* Row 2: Precision Vernier Dial Fader + Reset */
+      .control-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .fader-box {
+        flex: 1;
+        min-width: 0;
+        height: 40px;
+        background: #F4F2EC;
+        border: 1px solid #B8B3A7;
+        border-radius: 6px;
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        box-shadow: inset 0 1px 2px rgba(20, 22, 25, 0.06);
+      }
+
+      .fader-label {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--ink-soft);
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+
+      .vernier-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        flex: 1;
+        min-width: 0;
+        height: 18px;
+        background: repeating-linear-gradient(
+          90deg,
+          #C6C1B5 0px,
+          #C6C1B5 1px,
+          transparent 1px,
+          transparent 8px
+        );
+        background-size: 100% 8px;
+        background-repeat: no-repeat;
+        background-position: center;
+        cursor: pointer;
+      }
+
+      .vernier-slider:focus {
+        outline: none;
+      }
+
+      .vernier-slider:focus-visible {
+        outline: 1px dashed var(--ink);
+        outline-offset: 3px;
+      }
+
+      .vernier-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 28px;
+        border-radius: 3px;
+        background: linear-gradient(180deg, #2A2D32 0%, #121417 100%);
+        border: 1px solid #000000;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.28),
+          0 1px 3px rgba(0, 0, 0, 0.25);
+        cursor: grab;
+      }
+
+      .vernier-slider::-moz-range-thumb {
+        width: 18px;
+        height: 28px;
+        border-radius: 3px;
+        background: #141619;
+        border: 1px solid #000000;
+        cursor: grab;
+      }
+
+      .fader-val {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--signal);
+        min-width: 56px;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .action-btn {
+        height: 40px;
+        padding: 0 12px;
+        border-radius: 6px;
+        border: 1px solid #B8B3A7;
+        background: linear-gradient(180deg, #FAF9F5 0%, #E5E2D9 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--ink);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .action-btn:active {
+        transform: translateY(1px);
+      }
+
+      /* Laser Scan Modal Overlay */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: rgba(20, 22, 25, 0.52);
+        backdrop-filter: blur(3px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal-panel {
+        width: 100%;
+        max-width: 440px;
+        background: var(--paper);
+        border: 1px solid var(--ink);
+        border-radius: 8px;
+        box-shadow: 0 20px 48px rgba(20, 22, 25, 0.28);
+        overflow: hidden;
+      }
+
+      .modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 11px 14px;
+        background: var(--chassis);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .modal-body {
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .scan-preview-box {
+        position: relative;
+        height: 168px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #EFECE4;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 12px;
+      }
+
+      .scan-preview-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        position: absolute;
+        inset: 0;
+      }
+
+      .laser-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 2px;
+        background: var(--signal);
+        box-shadow: 0 0 12px 2px rgba(255, 79, 23, 0.75);
+        display: none;
+      }
+
+      .scanning .laser-bar {
+        display: block;
+        animation: laserSweep 1.3s ease-in-out infinite;
+      }
+
+      @keyframes laserSweep {
+        0% {
+          top: 6%;
+        }
+        50% {
+          top: 92%;
+        }
+        100% {
+          top: 6%;
+        }
+      }
+
+      .pipeline-steps {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        background: #EFECE4;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 9px 10px;
+      }
+
+      .pipe-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 10.5px;
+        color: var(--ink-muted);
+      }
+
+      .pipe-row.done {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .pipe-row.done .pipe-state {
+        color: var(--emerald);
+      }
+
+      .preset-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .v-bar,
+        .laser-bar {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Machined Bezel -->
+      <header class="top-bar">
+        <div class="brand">
+          <span id="ledDot" class="led-dot" aria-hidden="true"></span>
+          <span class="brand-title mono">PAPERLAB</span>
+          <span class="brand-sub mono">STEM COMPILER // V2 PREVIEW</span>
+        </div>
+
+        <div class="top-actions">
+          <button
+            type="button"
+            id="langBtn"
+            class="hw-btn"
+            data-testid="lang-btn"
+            aria-label="Toggle language Indonesian or English"
+          >
+            ID
+          </button>
+          <button
+            type="button"
+            id="inkBtn"
+            class="hw-btn active"
+            data-testid="ink-btn"
+            aria-pressed="true"
+            title="Toggle original handwritten paper ink blueprint"
+          >
+            INK
+          </button>
+          <button
+            type="button"
+            id="muteBtn"
+            class="hw-btn"
+            data-testid="mute-btn"
+            aria-label="Toggle instrument audio"
+          >
+            SND
+          </button>
+          <button
+            type="button"
+            id="scanBtn"
+            class="hw-btn signal"
+            data-testid="scan-btn"
+          >
+            + SCAN
+          </button>
+        </div>
+      </header>
+
+      <!-- 4 Universal STEM Domains -->
+      <nav class="module-strip" aria-label="STEM Simulation Modules">
+        <button type="button" class="mod-tab active" data-scene="lever" data-testid="mod-lever">
+          <span class="mod-num">01</span>
+          <span data-label-id="TUAS" data-label-en="LEVER">TUAS</span>
+        </button>
+        <button type="button" class="mod-tab" data-scene="optics" data-testid="mod-optics">
+          <span class="mod-num">02</span>
+          <span data-label-id="OPTIK" data-label-en="OPTICS">OPTIK</span>
+        </button>
+        <button type="button" class="mod-tab" data-scene="fluid" data-testid="mod-fluid">
+          <span class="mod-num">03</span>
+          <span data-label-id="FLUIDA" data-label-en="FLUID">FLUIDA</span>
+        </button>
+        <button type="button" class="mod-tab" data-scene="algebra" data-testid="mod-algebra">
+          <span class="mod-num">04</span>
+          <span data-label-id="ALJABAR" data-label-en="ALGEBRA">ALJABAR</span>
+        </button>
+      </nav>
+
+      <!-- Full-Bleed Precision Stage -->
+      <main class="stage-wrap" id="stageWrap">
+        <canvas id="simCanvas" aria-label="Interactive STEM Physics Workbench"></canvas>
+
+        <!-- Top-Left Gemini Pipeline Proof Chip -->
+        <div class="hud-top-left mono">
+          <div class="ai-chip">
+            <span class="ai-chip-dot"></span>
+            <span>GEMINI-4-NEON</span>
+            <span class="ai-chip-extra">· PY CODE_EXEC ✓</span>
+          </div>
+        </div>
+
+        <!-- Top-Right Dual-Reality Legend -->
+        <div class="hud-top-right mono">
+          <span class="legend-item">
+            <i class="legend-line-guess"></i>
+            <span id="legendGuess">TEBAKAN</span>
+          </span>
+          <span class="legend-item">
+            <i class="legend-line-real"></i>
+            <span id="legendReal">FISIKA</span>
+          </span>
+        </div>
+
+        <!-- Bottom Stage Live Telemetry Readout -->
+        <div class="telemetry-strip mono">
+          <div class="telem-group" id="telemGroup" data-testid="telem-group">
+            <div class="telem-kv"><span>τL</span>117.6 N·m</div>
+            <div class="telem-sep"></div>
+            <div class="telem-kv"><span>τR</span>58.8 N·m</div>
+          </div>
+          <div id="statusBadge" class="status-badge mismatch" data-testid="status-badge">
+            BELUM IMBANG
+          </div>
+        </div>
+      </main>
+
+      <!-- Bottom Machined Hardware Console -->
+      <footer class="bottom-console">
+        <div class="socratic-row">
+          <div
+            id="voiceOrb"
+            class="voice-orb"
+            role="button"
+            tabindex="0"
+            title="Speak Socratic prompt"
+            aria-label="Play voice guidance"
+          >
+            <span class="v-bar"></span>
+            <span class="v-bar"></span>
+            <span class="v-bar"></span>
+            <span class="v-bar"></span>
+          </div>
+          <div id="socraticText" class="socratic-text" data-testid="socratic-text">
+            Tebakan di kertas mengira papan datar, padahal beban kiri 2x lebih berat. Geser beban 3 kg di kanvas atau putar dial di bawah!
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="fader-box">
+            <span id="faderLabel" class="fader-label mono">POSISI 3KG</span>
+            <input
+              id="vernierSlider"
+              data-testid="vernier-slider"
+              class="vernier-slider"
+              type="range"
+              min="1"
+              max="4.5"
+              step="0.1"
+              value="2.0"
+              aria-label="Precision parameter control"
+            />
+            <span id="faderVal" class="fader-val mono">2.0 m</span>
+          </div>
+          <button
+            type="button"
+            id="resetBtn"
+            data-testid="reset-btn"
+            class="action-btn"
+          >
+            RESET
+          </button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Camera / Paper Sketch Compiler Modal -->
+    <div
+      id="scanModal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modalTitle"
+      data-testid="scan-modal"
+    >
+      <div class="modal-panel">
+        <div class="modal-head">
+          <span id="modalTitle" class="mono" style="font-size: 12px; font-weight: 700; letter-spacing: 0.05em;">
+            PAPER-TO-LAB COMPILER
+          </span>
+          <button type="button" id="closeModalBtn" data-testid="close-modal-btn" class="hw-btn">
+            ✕
+          </button>
+        </div>
+        <div class="modal-body">
+          <input
+            type="file"
+            id="photoInput"
+            accept="image/*"
+            capture="environment"
+            style="display: none;"
+          />
+          <div id="scanBox" class="scan-preview-box">
+            <img id="photoPreview" alt="Uploaded notebook sketch" style="display: none;" />
+            <div class="laser-bar"></div>
+            <div id="scanPlaceholder">
+              <div class="mono" style="font-size: 11px; font-weight: 700; color: var(--ink);">
+                FOTO CORETAN SOAL DI KERTAS BUKU
+              </div>
+              <div style="font-size: 12px; color: var(--ink-soft); margin-top: 4px; max-width: 290px;">
+                Kamera HP memotret soal gambar tangan, lalu Gemini merakit simulasi fisikanya di meja ini.
+              </div>
+              <button
+                type="button"
+                id="pickPhotoBtn"
+                class="hw-btn signal"
+                style="margin-top: 10px; height: 36px; padding: 0 14px;"
+              >
+                AMBIL FOTO KERTAS
+              </button>
+            </div>
+          </div>
+
+          <div class="pipeline-steps mono" id="pipeList">
+            <div class="pipe-row" data-pipe="0">
+              <span>01 GEMINI-DECISION-2 GATE</span>
+              <span class="pipe-state">READY</span>
+            </div>
+            <div class="pipe-row" data-pipe="1">
+              <span>02 SPATIAL INK BBOX GROUNDING</span>
+              <span class="pipe-state">READY</span>
+            </div>
+            <div class="pipe-row" data-pipe="2">
+              <span>03 PYTHON CODE_EXEC VERIFIER</span>
+              <span class="pipe-state">READY</span>
+            </div>
+            <div class="pipe-row" data-pipe="3">
+              <span>04 60FPS WORLD GRAPH COMPILED</span>
+              <span class="pipe-state">READY</span>
+            </div>
+          </div>
+
+          <div class="mono" style="font-size: 10px; font-weight: 700; color: var(--ink-muted);">
+            ATAU UJI SAMPEL KERTAS TULISAN TANGAN:
+          </div>
+          <div class="preset-grid">
+            <button type="button" class="hw-btn preset-btn" data-preset="lever">01 Soal Jungkat-Jungkit</button>
+            <button type="button" class="hw-btn preset-btn" data-preset="optics">02 Soal Pantulan Laser</button>
+            <button type="button" class="hw-btn preset-btn" data-preset="fluid">03 Soal Gaya Apung Air</button>
+            <button type="button" class="hw-btn preset-btn" data-preset="algebra">04 Soal Timbangan 2x+3</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        // --- Precision Synthesized Hardware Audio (Rotary Detent & Chime) ---
+        class InstrumentAudio {
+          constructor() {
+            this.ctx = null;
+            this.muted = false;
+            this.lastTickVal = null;
+          }
+          ensure() {
+            if (this.muted) return null;
+            if (!this.ctx) {
+              const Ctx = window.AudioContext || window.webkitAudioContext;
+              if (!Ctx) return null;
+              try {
+                this.ctx = new Ctx();
+              } catch {
+                return null;
+              }
+            }
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+            return this.ctx;
+          }
+          tick(pitch = 920) {
+            const ctx = this.ensure();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(pitch, now);
+            osc.frequency.exponentialRampToValueAtTime(260, now + 0.022);
+            gain.gain.setValueAtTime(0.055, now);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.024);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.026);
+          }
+          switchClick() {
+            this.tick(680);
+          }
+          lockChime() {
+            const ctx = this.ensure();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            [587.33, 880.0].forEach((freq, i) => {
+              const t = now + i * 0.065;
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.065, t);
+              gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.24);
+            });
+          }
+        }
+
+        const audio = new InstrumentAudio();
+
+        // --- App State ---
+        const state = {
+          lang: "id", // 'id' | 'en'
+          showInk: true,
+          scene: "lever", // 'lever' | 'optics' | 'fluid' | 'algebra'
+          time: 0,
+          scanFlash: 0,
+          wasSolved: false,
+          dragging: false,
+
+          // 01 Lever & Torque: Left 6kg at 2.0m (tau = 117.6). Right 3kg draggable (1.0m .. 4.5m), solved at 4.0m!
+          lever: {
+            leftMass: 6.0,
+            leftDist: 2.0,
+            rightMass: 3.0,
+            rightDist: 2.0,
+            angle: -0.26,
+            angVel: 0,
+          },
+
+          // 02 Ray Optics: Laser from left hits Mirror A (rotatable 15°..65°), bounces to Mirror B, hits Sensor!
+          // Initial flawed angle = 26° (misses sensor). Solved around 40°!
+          optics: {
+            mirrorAngleDeg: 26.0,
+            hitProgress: 0,
+          },
+
+          // 03 Archimedes Fluid Buoyancy: Object mass=5.4 kg, volume=0.006 m³ (obj density = 900 kg/m³? Let's make object density = 1080 kg/m³ so in fresh water 1000 it SINKS, and user scrubs fluid salinity/density from 850 to 1300 kg/m³ — at 1080 kg/m³ it achieves neutral suspension, or >1080 floats! Wait: let's make target = Neutral Hover at 1080 kg/m³ OR user adjusts Block Density from 1400 down to 750 kg/m³ to float cleanly at 50% waterline (500 kg/m³)!)
+          // Even clearer: Question on paper: "Agar balok melayang tepat di tengah air (ρ_air = 1000 kg/m³), berapa massa jenis balok?" Initial block density = 1450 kg/m³ (sinks to bottom!). Target = 1000 kg/m³ (±30)! Plus user can push/drag block up & down in the water!
+          fluid: {
+            waterDensity: 1000,
+            blockDensity: 1450,
+            yNorm: 0.82, // 0 = top surface, 1 = tank floor
+            vy: 0,
+          },
+
+          // 04 Visual Algebra Balance: 2x + 3 = 11. Student guessed x = 7 on paper!
+          // Slider / drag sets value of x from 1.0 to 8.0 (step 0.5). At x = 7 -> Left = 17, Right = 11 (tilted heavy left!). At x = 4.0 -> Left = 11, Right = 11 (0.00° balanced!).
+          algebra: {
+            xVal: 7.0,
+            angle: -0.24,
+            angVel: 0,
+          },
+        };
+
+        // --- Bilingual Copy Dictionary (Crisp, Zero Jargon) ---
+        const COPY = {
+          id: {
+            guess: "TEBAKAN KERTAS",
+            real: "HUKUM ALAM",
+            solvedBadge: "TERPECAHKAN ✓",
+            mismatchBadge: "BELUM TEPAT",
+            lever: {
+              fader: "JARAK 3KG",
+              mismatch:
+                "Di kertas tertulis 6 kg (2m) seimbang dengan 3 kg (2m), padahal kiri 2x lebih berat. Geser beban 3 kg langsung di kanvas!",
+              solved:
+                "Tepat! Pada jarak 4.0 m, torsi kanan (3 kg × 4 m) mengimbangi torsi kiri (6 kg × 2 m) hingga papan mendatar 0.0°.",
+            },
+            optics: {
+              fader: "SUDUT CERMIN",
+              mismatch:
+                "Coretan biru mengira sinar langsung belok ke sensor. Putar Cermin A di kanvas agar sudut pantul (θi = θr) tepat mengenai sensor!",
+              solved:
+                "Tepat sasaran! Pada kemiringan 40.0°, sinar pantul mengenai cermin kedua dan mengunci sensor optik.",
+            },
+            fluid: {
+              fader: "MASSA JENIS",
+              mismatch:
+                "Balok 1450 kg/m³ tenggelam karena lebih padat dari air (1000 kg/m³). Ubah kepadatan balok atau tarik balok di dalam air!",
+              solved:
+                "Melayang sempurna! Saat massa jenis balok = 1000 kg/m³, gaya angkat air persis menahan berat gravitasi balok.",
+            },
+            algebra: {
+              fader: "NILAI X",
+              mismatch:
+                "Tebakan di buku x = 7 membuat sisi kiri (2x + 3 = 17) jauh lebih berat dari kanan (11). Geser nilai x sampai timbangan datar!",
+              solved:
+                "Persamaan terpecahkan! Saat x = 4, sisi kiri 2(4) + 3 = 11 persis mengimbangi sisi kanan 11.",
+            },
+          },
+          en: {
+            guess: "PAPER GUESS",
+            real: "PHYSICS LAW",
+            solvedBadge: "SOLVED ✓",
+            mismatchBadge: "MISMATCH",
+            lever: {
+              fader: "3KG OFFSET",
+              mismatch:
+                "The paper sketch assumes 6 kg at 2m balances 3 kg at 2m. Drag the 3 kg brass mass along the beam to balance torque!",
+              solved:
+                "Equilibrium locked! At 4.0 m, clockwise torque (3 kg × 4 m) matches counter-clockwise torque (6 kg × 2 m).",
+            },
+            optics: {
+              fader: "MIRROR ANGLE",
+              mismatch:
+                "The blue ink sketch violates θi = θr and misses the sensor. Rotate Mirror A directly on the canvas to hit the detector!",
+              solved:
+                "Target locked! At 40.0°, the reflected laser beam bounces cleanly off Mirror B straight into the optical sensor.",
+            },
+            fluid: {
+              fader: "BLOCK DENSITY",
+              mismatch:
+                "At 1450 kg/m³ the block sinks below water (1000 kg/m³). Scrub density or drag the submerged block to reach neutral buoyancy!",
+              solved:
+                "Neutral buoyancy! Matching water's 1000 kg/m³ density makes upward buoyant force Fb equal downward weight Fg.",
+            },
+            algebra: {
+              fader: "VARIABLE X",
+              mismatch:
+                "The notebook guess x = 7 makes 2x + 3 = 17 heavier than 11. Adjust x until both mechanical scale pans level out!",
+              solved:
+                "Equation verified! At x = 4, left pan 2(4) + 3 = 11 balances right pan 11 at 0.00° tilt.",
+            },
+          },
+        };
+
+        // --- DOM Elements ---
+        const canvas = document.getElementById("simCanvas");
+        const ctx = canvas.getContext("2d");
+        const stageWrap = document.getElementById("stageWrap");
+        const ledDot = document.getElementById("ledDot");
+        const langBtn = document.getElementById("langBtn");
+        const inkBtn = document.getElementById("inkBtn");
+        const muteBtn = document.getElementById("muteBtn");
+        const scanBtn = document.getElementById("scanBtn");
+        const modTabs = Array.from(document.querySelectorAll(".mod-tab"));
+        const legendGuess = document.getElementById("legendGuess");
+        const legendReal = document.getElementById("legendReal");
+        const telemGroup = document.getElementById("telemGroup");
+        const statusBadge = document.getElementById("statusBadge");
+        const socraticText = document.getElementById("socraticText");
+        const voiceOrb = document.getElementById("voiceOrb");
+        const faderLabel = document.getElementById("faderLabel");
+        const vernierSlider = document.getElementById("vernierSlider");
+        const faderVal = document.getElementById("faderVal");
+        const resetBtn = document.getElementById("resetBtn");
+
+        // Modal DOM
+        const scanModal = document.getElementById("scanModal");
+        const closeModalBtn = document.getElementById("closeModalBtn");
+        const pickPhotoBtn = document.getElementById("pickPhotoBtn");
+        const photoInput = document.getElementById("photoInput");
+        const photoPreview = document.getElementById("photoPreview");
+        const scanBox = document.getElementById("scanBox");
+        const pipeRows = Array.from(document.querySelectorAll(".pipe-row"));
+        const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
+
+        let cw = 360;
+        let ch = 480;
+
+        function resizeCanvas() {
+          const rect = stageWrap.getBoundingClientRect();
+          cw = Math.max(280, Math.floor(rect.width));
+          ch = Math.max(240, Math.floor(rect.height));
+          const dpr = Math.min(window.devicePixelRatio || 1, cw < 600 ? 1.75 : 2);
+          canvas.width = Math.floor(cw * dpr);
+          canvas.height = Math.floor(ch * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        resizeCanvas();
+        new ResizeObserver(resizeCanvas).observe(stageWrap);
+
+        // --- Scene Solved Checkers ---
+        function isSceneSolved() {
+          if (state.scene === "lever") {
+            const tauL = state.lever.leftMass * state.lever.leftDist;
+            const tauR = state.lever.rightMass * state.lever.rightDist;
+            return Math.abs(tauL - tauR) <= 0.45;
+          }
+          if (state.scene === "optics") {
+            return Math.abs(state.optics.mirrorAngleDeg - 40.0) <= 1.6;
+          }
+          if (state.scene === "fluid") {
+            return Math.abs(state.fluid.blockDensity - state.fluid.waterDensity) <= 35;
+          }
+          if (state.scene === "algebra") {
+            return Math.abs(state.algebra.xVal - 4.0) <= 0.15;
+          }
+          return false;
+        }
+
+        function syncControlsForScene() {
+          const t = COPY[state.lang];
+          legendGuess.textContent = t.guess;
+          legendReal.textContent = t.real;
+
+          modTabs.forEach((btn) => {
+            const active = btn.dataset.scene === state.scene;
+            btn.classList.toggle("active", active);
+            const span = btn.querySelector("[data-label-id]");
+            if (span) {
+              span.textContent =
+                state.lang === "id" ? span.dataset.labelId : span.dataset.labelEn;
+            }
+          });
+
+          if (state.scene === "lever") {
+            faderLabel.textContent = t.lever.fader;
+            vernierSlider.min = "1.0";
+            vernierSlider.max = "4.5";
+            vernierSlider.step = "0.1";
+            vernierSlider.value = String(state.lever.rightDist);
+          } else if (state.scene === "optics") {
+            faderLabel.textContent = t.optics.fader;
+            vernierSlider.min = "18";
+            vernierSlider.max = "58";
+            vernierSlider.step = "0.5";
+            vernierSlider.value = String(state.optics.mirrorAngleDeg);
+          } else if (state.scene === "fluid") {
+            faderLabel.textContent = t.fluid.fader;
+            vernierSlider.min = "650";
+            vernierSlider.max = "1600";
+            vernierSlider.step = "25";
+            vernierSlider.value = String(state.fluid.blockDensity);
+          } else if (state.scene === "algebra") {
+            faderLabel.textContent = t.algebra.fader;
+            vernierSlider.min = "1.0";
+            vernierSlider.max = "8.0";
+            vernierSlider.step = "0.5";
+            vernierSlider.value = String(state.algebra.xVal);
+          }
+
+          updateDOMReadouts();
+        }
+
+        function updateDOMReadouts() {
+          const t = COPY[state.lang];
+          const solved = isSceneSolved();
+
+          if (solved && !state.wasSolved) {
+            audio.lockChime();
+          }
+          state.wasSolved = solved;
+
+          ledDot.classList.toggle("solved", solved);
+          voiceOrb.classList.toggle("solved", solved);
+          statusBadge.className = "status-badge " + (solved ? "solved" : "mismatch");
+          statusBadge.textContent = solved ? t.solvedBadge : t.mismatchBadge;
+
+          const sceneCopy = t[state.scene];
+          socraticText.textContent = solved ? sceneCopy.solved : sceneCopy.mismatch;
+
+          if (state.scene === "lever") {
+            const tauL = state.lever.leftMass * 9.8 * state.lever.leftDist;
+            const tauR = state.lever.rightMass * 9.8 * state.lever.rightDist;
+            faderVal.textContent = state.lever.rightDist.toFixed(1) + " m";
+            telemGroup.innerHTML =
+              `<div class="telem-kv"><span>τL</span>${tauL.toFixed(1)} N·m</div>` +
+              `<div class="telem-sep"></div>` +
+              `<div class="telem-kv"><span>τR</span>${tauR.toFixed(1)} N·m</div>`;
+          } else if (state.scene === "optics") {
+            const a = state.optics.mirrorAngleDeg;
+            faderVal.textContent = a.toFixed(1) + "°";
+            telemGroup.innerHTML =
+              `<div class="telem-kv"><span>θi</span>${(90 - a).toFixed(1)}°</div>` +
+              `<div class="telem-sep"></div>` +
+              `<div class="telem-kv"><span>θr</span>${(90 - a).toFixed(1)}°</div>`;
+          } else if (state.scene === "fluid") {
+            const rho = state.fluid.blockDensity;
+            const fg = ((rho * 0.006) * 9.8).toFixed(1);
+            const subFrac = Math.min(1, rho / state.fluid.waterDensity);
+            const fb = (state.fluid.waterDensity * 0.006 * subFrac * 9.8).toFixed(1);
+            faderVal.textContent = rho.toFixed(0) + " kg/m³";
+            telemGroup.innerHTML =
+              `<div class="telem-kv"><span>Fg</span>${fg} N</div>` +
+              `<div class="telem-sep"></div>` +
+              `<div class="telem-kv"><span>Fb</span>${fb} N</div>`;
+          } else if (state.scene === "algebra") {
+            const x = state.algebra.xVal;
+            const lhs = 2 * x + 3;
+            faderVal.textContent = "x = " + x.toFixed(1);
+            telemGroup.innerHTML =
+              `<div class="telem-kv"><span>2x+3</span>= ${lhs.toFixed(1)}</div>` +
+              `<div class="telem-sep"></div>` +
+              `<div class="telem-kv"><span>RHS</span>= 11.0</div>`;
+          }
+        }
+
+        // --- Controls Event Listeners ---
+        vernierSlider.addEventListener("input", () => {
+          const v = Number(vernierSlider.value);
+          if (audio.lastTickVal === null || Math.abs(v - audio.lastTickVal) >= Number(vernierSlider.step)) {
+            audio.tick(860);
+            audio.lastTickVal = v;
+          }
+          if (state.scene === "lever") state.lever.rightDist = v;
+          else if (state.scene === "optics") state.optics.mirrorAngleDeg = v;
+          else if (state.scene === "fluid") state.fluid.blockDensity = v;
+          else if (state.scene === "algebra") state.algebra.xVal = v;
+          updateDOMReadouts();
+        });
+
+        resetBtn.addEventListener("click", () => {
+          audio.switchClick();
+          if (state.scene === "lever") {
+            state.lever.rightDist = 2.0;
+            state.lever.angVel = 0;
+          } else if (state.scene === "optics") {
+            state.optics.mirrorAngleDeg = 26.0;
+          } else if (state.scene === "fluid") {
+            state.fluid.blockDensity = 1450;
+            state.fluid.yNorm = 0.82;
+            state.fluid.vy = 0;
+          } else if (state.scene === "algebra") {
+            state.algebra.xVal = 7.0;
+            state.algebra.angVel = 0;
+          }
+          state.wasSolved = false;
+          syncControlsForScene();
+        });
+
+        modTabs.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            audio.switchClick();
+            state.scene = btn.dataset.scene;
+            state.wasSolved = isSceneSolved();
+            state.scanFlash = 1.0;
+            syncControlsForScene();
+          });
+        });
+
+        langBtn.addEventListener("click", () => {
+          audio.switchClick();
+          state.lang = state.lang === "id" ? "en" : "id";
+          langBtn.textContent = state.lang.toUpperCase();
+          syncControlsForScene();
+        });
+
+        inkBtn.addEventListener("click", () => {
+          audio.switchClick();
+          state.showInk = !state.showInk;
+          inkBtn.classList.toggle("active", state.showInk);
+          inkBtn.setAttribute("aria-pressed", String(state.showInk));
+        });
+
+        muteBtn.addEventListener("click", () => {
+          audio.muted = !audio.muted;
+          muteBtn.textContent = audio.muted ? "MUTE" : "SND";
+          muteBtn.classList.toggle("active", audio.muted);
+          if (!audio.muted) audio.switchClick();
+        });
+
+        voiceOrb.addEventListener("click", () => {
+          audio.switchClick();
+          if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(socraticText.textContent);
+            u.lang = state.lang === "id" ? "id-ID" : "en-US";
+            u.rate = 0.98;
+            window.speechSynthesis.speak(u);
+          }
+        });
+
+        // --- Scan Modal Logic ---
+        function runCompilerSequence(targetScene) {
+          scanBox.classList.add("scanning");
+          pipeRows.forEach((r) => r.classList.remove("done"));
+          pipeRows.forEach((r) => (r.querySelector(".pipe-state").textContent = "..."));
+
+          pipeRows.forEach((row, idx) => {
+            setTimeout(() => {
+              audio.tick(750 + idx * 110);
+              row.classList.add("done");
+              row.querySelector(".pipe-state").textContent = "OK ✓";
+            }, 220 * (idx + 1));
+          });
+
+          setTimeout(() => {
+            scanBox.classList.remove("scanning");
+            scanModal.classList.remove("open");
+            if (targetScene) {
+              state.scene = targetScene;
+            }
+            state.showInk = true;
+            inkBtn.classList.add("active");
+            state.scanFlash = 1.0;
+            state.wasSolved = isSceneSolved();
+            syncControlsForScene();
+          }, 1150);
+        }
+
+        scanBtn.addEventListener("click", () => {
+          audio.switchClick();
+          pipeRows.forEach((r) => {
+            r.classList.remove("done");
+            r.querySelector(".pipe-state").textContent = "READY";
+          });
+          scanModal.classList.add("open");
+        });
+
+        closeModalBtn.addEventListener("click", () => {
+          audio.switchClick();
+          scanModal.classList.remove("open");
+        });
+
+        scanModal.addEventListener("click", (e) => {
+          if (e.target === scanModal) scanModal.classList.remove("open");
+        });
+
+        pickPhotoBtn.addEventListener("click", () => {
+          photoInput.click();
+        });
+
+        photoInput.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          photoPreview.src = URL.createObjectURL(file);
+          photoPreview.style.display = "block";
+          runCompilerSequence(state.scene);
+        });
+
+        presetBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            runCompilerSequence(btn.dataset.preset);
+          });
+        });
+
+        // --- Direct Canvas Pointer Manipulation (Drag Directly on Objects!) ---
+        function pointerToCanvas(e) {
+          const r = canvas.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top };
+        }
+
+        canvas.addEventListener("pointerdown", (e) => {
+          state.dragging = true;
+          canvas.setPointerCapture(e.pointerId);
+          handleCanvasDrag(pointerToCanvas(e), true);
+        });
+
+        canvas.addEventListener("pointermove", (e) => {
+          if (!state.dragging) return;
+          handleCanvasDrag(pointerToCanvas(e), false);
+        });
+
+        canvas.addEventListener("pointerup", () => {
+          state.dragging = false;
+        });
+
+        canvas.addEventListener("pointercancel", () => {
+          state.dragging = false;
+        });
+
+        function handleCanvasDrag(pt, isInitial) {
+          const cx = cw * 0.5;
+          const cy = ch * 0.5;
+
+          if (state.scene === "lever") {
+            const scaleM = Math.min(cw * 0.095, 56);
+            if (pt.x > cx + scaleM * 0.4) {
+              const rawM = (pt.x - cx) / scaleM;
+              const snapped = Math.round(Math.max(1.0, Math.min(4.5, rawM)) * 10) / 10;
+              if (snapped !== state.lever.rightDist) {
+                state.lever.rightDist = snapped;
+                vernierSlider.value = String(snapped);
+                audio.tick(900);
+                updateDOMReadouts();
+              }
+            }
+          } else if (state.scene === "optics") {
+            const span = Math.min(cw - 84, 460);
+            const mAx = cx - span * 0.04;
+            const mAy = cy + 36;
+            const dx = pt.x - mAx;
+            const dy = pt.y - mAy;
+            if (Math.hypot(dx, dy) < 165 || !isInitial) {
+              let ang = (-Math.atan2(dy, dx) * 180) / Math.PI;
+              if (ang < 0) ang += 180;
+              const clamped = Math.round(Math.max(18, Math.min(58, ang)) * 2) / 2;
+              if (clamped !== state.optics.mirrorAngleDeg) {
+                state.optics.mirrorAngleDeg = clamped;
+                vernierSlider.value = String(clamped);
+                audio.tick(940);
+                updateDOMReadouts();
+              }
+            }
+          } else if (state.scene === "fluid") {
+            const tankTop = cy - 80;
+            const tankH = 168;
+            const norm = Math.max(0.08, Math.min(0.86, (pt.y - tankTop) / tankH));
+            state.fluid.yNorm = norm;
+            state.fluid.vy = 0;
+            if (isInitial) audio.tick(540);
+          } else if (state.scene === "algebra") {
+            const span = Math.min(cw * 0.72, 360);
+            const normX = Math.max(0, Math.min(1, (pt.x - (cx - span / 2)) / span));
+            const snapped = Math.round((1 + normX * 7) * 2) / 2;
+            if (snapped !== state.algebra.xVal) {
+              state.algebra.xVal = snapped;
+              vernierSlider.value = String(snapped);
+              audio.tick(880);
+              updateDOMReadouts();
+            }
+          }
+        }
+
+        // --- Precision Ciechanowski + Teenage Engineering Drawing Helpers ---
+        function drawDraftingBackdrop() {
+          ctx.fillStyle = "#F7F6F2";
+          ctx.fillRect(0, 0, cw, ch);
+
+          // Fine 20px micro-grid
+          ctx.strokeStyle = "rgba(20, 22, 25, 0.035)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let x = 24; x < cw; x += 20) {
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, ch);
+          }
+          for (let y = 24; y < ch; y += 20) {
+            ctx.moveTo(0, y);
+            ctx.lineTo(cw, y);
+          }
+          ctx.stroke();
+
+          // Precision crosshairs '+' every 80px
+          ctx.strokeStyle = "rgba(20, 22, 25, 0.14)";
+          ctx.beginPath();
+          for (let x = 44; x < cw - 20; x += 80) {
+            for (let y = 44; y < ch - 30; y += 80) {
+              ctx.moveTo(x - 3.5, y);
+              ctx.lineTo(x + 3.5, y);
+              ctx.moveTo(x, y - 3.5);
+              ctx.lineTo(x, y + 3.5);
+            }
+          }
+          ctx.stroke();
+
+          // Left Edge Vernier Coordinate Ticks
+          ctx.fillStyle = "#8C8E94";
+          ctx.font = '500 9px "JetBrains Mono", monospace';
+          ctx.textAlign = "left";
+          for (let y = 60; y < ch - 45; y += 60) {
+            ctx.fillRect(0, y, 6, 1);
+            ctx.fillText(String(y).padStart(3, "0"), 9, y + 3);
+          }
+        }
+
+        function drawArchitecturalGround(x1, x2, y) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x1, y, x2 - x1, 12);
+          ctx.clip();
+          ctx.strokeStyle = "rgba(20, 22, 25, 0.16)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let hx = x1 - 16; hx < x2 + 16; hx += 7) {
+            ctx.moveTo(hx, y + 12);
+            ctx.lineTo(hx + 12, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y);
+          ctx.lineTo(x2, y);
+          ctx.strokeStyle = "#141619";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        function drawCornerReticle(x, y, w, h, tag, tagBelow = false) {
+          const len = 7;
+          ctx.strokeStyle = "rgba(255, 79, 23, 0.72)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x, y + len);
+          ctx.lineTo(x, y);
+          ctx.lineTo(x + len, y);
+          ctx.moveTo(x + w - len, y);
+          ctx.lineTo(x + w, y);
+          ctx.lineTo(x + w, y + len);
+          ctx.moveTo(x, y + h - len);
+          ctx.lineTo(x, y + h);
+          ctx.lineTo(x + len, y + h);
+          ctx.moveTo(x + w - len, y + h);
+          ctx.lineTo(x + w, y + h);
+          ctx.lineTo(x + w, y + h - len);
+          ctx.stroke();
+
+          if (tag) {
+            ctx.fillStyle = "rgba(255, 79, 23, 0.88)";
+            ctx.font = '600 8.5px "JetBrains Mono", monospace';
+            ctx.textAlign = tagBelow ? "center" : "left";
+            ctx.fillText(tag, tagBelow ? x + w / 2 : x + 2, tagBelow ? y + h + 11 : y - 5);
+          }
+        }
+
+        function drawVectorArrow(x1, y1, x2, y2, color, label, sideOffset = 0) {
+          const ang = Math.atan2(y2 - y1, x2 - x1);
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - 7 * Math.cos(ang - 0.42), y2 - 7 * Math.sin(ang - 0.42));
+          ctx.lineTo(x2 - 7 * Math.cos(ang + 0.42), y2 - 7 * Math.sin(ang + 0.42));
+          ctx.closePath();
+          ctx.fill();
+
+          if (label) {
+            ctx.font = '600 10px "JetBrains Mono", monospace';
+            if (sideOffset !== 0) {
+              ctx.textAlign = sideOffset < 0 ? "right" : "left";
+              ctx.fillText(label, x1 + sideOffset, (y1 + y2) * 0.5 + 3);
+            } else {
+              ctx.textAlign = "center";
+              ctx.fillText(label, x2, y2 + (y2 > y1 ? 13 : -7));
+            }
+          }
+        }
+
+        function drawRoundedBox(x, y, w, h, r) {
+          const rr = Math.min(r, w / 2, h / 2);
+          ctx.beginPath();
+          ctx.moveTo(x + rr, y);
+          ctx.arcTo(x + w, y, x + w, y + h, rr);
+          ctx.arcTo(x + w, y + h, x, y + h, rr);
+          ctx.arcTo(x, y + h, x, y, rr);
+          ctx.arcTo(x, y, x + w, y, rr);
+          ctx.closePath();
+        }
+
+        // --- Handwritten Paper Blueprint Underlay (Authentic Ballpoint Sketch Feel) ---
+        function drawPaperInkUnderlay(cx, cy) {
+          if (!state.showInk) return;
+
+          const sheetW = Math.min(cw - 32, 540);
+          const sheetH = Math.min(ch - 86, 304);
+          const sx = cx - sheetW / 2;
+          const sy = cy - sheetH / 2 - 4;
+
+          ctx.save();
+          ctx.fillStyle = "rgba(255, 253, 247, 0.78)";
+          ctx.strokeStyle = "rgba(180, 173, 158, 0.6)";
+          ctx.lineWidth = 1;
+          drawRoundedBox(sx, sy, sheetW, sheetH, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Faint ruled notebook lines + left red margin rule
+          ctx.strokeStyle = "rgba(74, 134, 212, 0.12)";
+          ctx.beginPath();
+          for (let ly = sy + 24; ly < sy + sheetH - 10; ly += 22) {
+            ctx.moveTo(sx + 1, ly);
+            ctx.lineTo(sx + sheetW - 1, ly);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(220, 88, 78, 0.18)";
+          ctx.beginPath();
+          ctx.moveTo(sx + 26, sy + 1);
+          ctx.lineTo(sx + 26, sy + sheetH - 1);
+          ctx.stroke();
+
+          // Faint hand-drawn ballpoint ink doodle marks showing original student paper strokes
+          ctx.strokeStyle = "rgba(29, 74, 156, 0.18)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          if (state.scene === "lever") {
+            ctx.moveTo(cx - 120, cy - 2);
+            ctx.quadraticCurveTo(cx, cy - 6, cx + 122, cy + 1);
+            ctx.moveTo(cx - 14, cy + 62);
+            ctx.lineTo(cx + 1, cy + 4);
+            ctx.lineTo(cx + 16, cy + 62);
+          } else if (state.scene === "optics") {
+            ctx.moveTo(cx - 120, cy + 34);
+            ctx.quadraticCurveTo(cx - 10, cy + 38, cx + 120, cy + 28);
+          } else if (state.scene === "fluid") {
+            ctx.moveTo(cx - 75, cy - 60);
+            ctx.lineTo(cx - 73, cy + 78);
+            ctx.lineTo(cx + 75, cy + 76);
+            ctx.lineTo(cx + 74, cy - 58);
+          } else if (state.scene === "algebra") {
+            ctx.moveTo(cx - 95, cy - 18);
+            ctx.quadraticCurveTo(cx, cy - 14, cx + 96, cy - 17);
+          }
+          ctx.stroke();
+
+          // Crisp short handwritten margin note (fits 360px cleanly without touching border)
+          ctx.fillStyle = "rgba(29, 74, 156, 0.62)";
+          ctx.font = 'italic 500 10.5px "Inter", serif';
+          ctx.textAlign = "left";
+          const noteMap = {
+            lever:
+              state.lang === "id"
+                ? "Coretan kertas: 6kg (2m) vs 3kg (2m) = datar?"
+                : "Paper sketch: 6kg (2m) vs 3kg (2m) = stays flat?",
+            optics:
+              state.lang === "id"
+                ? "Coretan kertas: laser -> cermin A -> sensor?"
+                : "Paper sketch: laser -> mirror A -> sensor?",
+            fluid:
+              state.lang === "id"
+                ? "Coretan kertas: balok di air -> melayang?"
+                : "Paper sketch: block in water -> floats mid-tank?",
+            algebra:
+              state.lang === "id"
+                ? "Coretan kertas: 2x + 3 = 11  ->  x = 7 ??"
+                : "Paper sketch: 2x + 3 = 11  ->  x = 7 ??",
+          };
+          ctx.fillText(noteMap[state.scene], sx + 34, sy + 18);
+          ctx.restore();
+        }
+
+        // --- SCENE 01: TORQUE & LEVER (Ciechanowski Mechanical Beam) ---
+        function updateAndDrawLever(dt) {
+          const cx = cw * 0.5;
+          const cy = ch * 0.5;
+          const scaleM = Math.min(cw * 0.095, 56);
+          const beamHalfM = 4.8;
+          const beamHalfPx = beamHalfM * scaleM;
+          const groundY = cy + 68;
+
+          drawPaperInkUnderlay(cx, cy);
+
+          // Fast crisp damped rotational spring
+          const tauL = state.lever.leftMass * state.lever.leftDist;
+          const tauR = state.lever.rightMass * state.lever.rightDist;
+          const netTau = tauR - tauL;
+          const targetAngle = Math.abs(netTau) <= 0.45 ? 0 : Math.max(-0.32, Math.min(0.32, netTau * 0.032));
+          const acc = (targetAngle - state.lever.angle) * 58 - state.lever.angVel * 12.5;
+          state.lever.angVel += acc * dt;
+          state.lever.angle += state.lever.angVel * dt;
+          if (Math.abs(targetAngle - state.lever.angle) < 0.0015 && Math.abs(state.lever.angVel) < 0.005) {
+            state.lever.angle = targetAngle;
+            state.lever.angVel = 0;
+          }
+
+          drawArchitecturalGround(cx - beamHalfPx - 16, cx + beamHalfPx + 16, groundY);
+
+          // Student Paper Hypothesis Ghost Line (Horizontal Cobalt Dashed Beam)
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = "#1B5CFF";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(cx - beamHalfPx * 0.88, cy);
+          ctx.lineTo(cx + beamHalfPx * 0.88, cy);
+          ctx.stroke();
+          ctx.restore();
+
+          if (state.showInk) {
+            drawCornerReticle(cx - 24, cy + 12, 48, 56, "FULCRUM [0,0]", true);
+          }
+
+          // Machined Steel Triangular Fulcrum
+          const fulGrad = ctx.createLinearGradient(cx - 20, cy, cx + 20, groundY);
+          fulGrad.addColorStop(0, "#454A52");
+          fulGrad.addColorStop(1, "#1D2024");
+          ctx.fillStyle = fulGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy + 3);
+          ctx.lineTo(cx - 22, groundY);
+          ctx.lineTo(cx + 22, groundY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "#141619";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          // Rotating Precision Notched Beam + Brass Weights
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(state.lever.angle);
+
+          const beamGrad = ctx.createLinearGradient(0, -7, 0, 7);
+          beamGrad.addColorStop(0, "#FFFFFF");
+          beamGrad.addColorStop(1, "#D8D4C8");
+          ctx.fillStyle = beamGrad;
+          drawRoundedBox(-beamHalfPx, -7, beamHalfPx * 2, 14, 3);
+          ctx.fill();
+          ctx.strokeStyle = "#141619";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(20, 22, 25, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.fillStyle = "#52555C";
+          ctx.font = '600 8.5px "JetBrains Mono", monospace';
+          ctx.textAlign = "center";
+          for (let m = -4; m <= 4; m += 1) {
+            if (m === 0) continue;
+            const tx = m * scaleM;
+            ctx.beginPath();
+            ctx.moveTo(tx, -7);
+            ctx.lineTo(tx, -2);
+            ctx.stroke();
+            ctx.fillText(Math.abs(m) + "m", tx, 4.5);
+          }
+
+          ctx.beginPath();
+          ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = isSceneSolved() ? "#0B8F6A" : "#FF4F17";
+          ctx.fill();
+          ctx.strokeStyle = "#141619";
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+
+          // Left Mass (6.0 kg Slate Anodized Block)
+          const lx = -state.lever.leftDist * scaleM;
+          const lw = 42;
+          const lh = 40;
+          const lGrad = ctx.createLinearGradient(lx - lw / 2, -7 - lh, lx + lw / 2, -7);
+          lGrad.addColorStop(0, "#3C4149");
+          lGrad.addColorStop(1, "#22252A");
+          ctx.fillStyle = lGrad;
+          drawRoundedBox(lx - lw / 2, -7 - lh, lw, lh, 3);
+          ctx.fill();
+          ctx.strokeStyle = "#141619";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.fillText("6.0kg", lx, -7 - lh / 2 + 3);
+
+          // Right Mass (3.0 kg Draggable Machined Brass Block)
+          const rx = state.lever.rightDist * scaleM;
+          const rw = 36;
+          const rh = 32;
+          const rGrad = ctx.createLinearGradient(rx - rw / 2, -7 - rh, rx + rw / 2, -7);
+          rGrad.addColorStop(0, "#F4CF7B");
+          rGrad.addColorStop(1, "#C9922C");
+          ctx.fillStyle = rGrad;
+          drawRoundedBox(rx - rw / 2, -7 - rh, rw, rh, 3);
+          ctx.fill();
+          ctx.strokeStyle = "#141619";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = "#141619";
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillText("3.0kg", rx, -7 - rh / 2 + 3);
+
+          const solved = isSceneSolved();
+          ctx.fillStyle = solved ? "#0B8F6A" : "#FF4F17";
+          drawRoundedBox(rx - 22, -7 - rh - 20, 44, 14, 7);
+          ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = '700 8.5px "JetBrains Mono", monospace';
+          ctx.fillText("↔ DRAG", rx, -7 - rh - 10);
+
+          ctx.restore();
+
+          // World-space vertical Gravity Force Vectors
+          const cosA = Math.cos(state.lever.angle);
+          const sinA = Math.sin(state.lever.angle);
+          const lWorldX = cx + -state.lever.leftDist * scaleM * cosA;
+          const lWorldY = cy + -state.lever.leftDist * scaleM * sinA;
+          const rWorldX = cx + state.lever.rightDist * scaleM * cosA;
+          const rWorldY = cy + state.lever.rightDist * scaleM * sinA;
+
+          drawVectorArrow(lWorldX, lWorldY + 8, lWorldX, lWorldY + 48, "#141619", "58.8N");
+          drawVectorArrow(
+            rWorldX,
+            rWorldY + 8,
+            rWorldX,
+            rWorldY + 34,
+            isSceneSolved() ? "#0B8F6A" : "#FF4F17",
+            "29.4N"
+          );
+
+          const degVal = (state.lever.angle * 180) / Math.PI;
+          const degStr = Math.abs(degVal) < 0.05 ? "0.0" : degVal.toFixed(1);
+          ctx.fillStyle = isSceneSolved() ? "#0B8F6A" : "#52555C";
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.textAlign = "center";
+          ctx.fillText(`θ = ${degStr}°`, cx, cy - 34);
+        }
+
+        // --- SCENE 02: GEOMETRIC RAY OPTICS (2-Mirror Laser Bench) ---
+        function updateAndDrawOptics() {
+          const cx = cw * 0.5;
+          const cy = ch * 0.5;
+          drawPaperInkUnderlay(cx, cy);
+
+          // Framed cleanly inside the notebook sheet on both mobile (360px) and 4K desktop
+          const span = Math.min(cw - 84, 460);
+          const srcX = cx - span * 0.42;
+          const srcY = cy + 36;
+          const mAx = cx - span * 0.04;
+          const mAy = cy + 36;
+          const sensorX = cx + span * 0.42;
+          const sensorY = cy + 28;
+
+          // 1. Student Paper Hypothesis Ray (Faint Cobalt Dashed Line)
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = "#1B5CFF";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(srcX + 22, srcY);
+          ctx.lineTo(mAx, mAy);
+          ctx.lineTo(sensorX, sensorY);
+          ctx.stroke();
+          ctx.restore();
+
+          // 2. Real Ray-Tracing Math
+          const aRad = (state.optics.mirrorAngleDeg * Math.PI) / 180;
+          const nxA = -Math.sin(aRad);
+          const nyA = -Math.cos(aRad);
+          const dotA = nxA;
+          const d1x = 1 - 2 * dotA * nxA;
+          const d1y = -2 * dotA * nyA;
+
+          const idealRad = (40 * Math.PI) / 180;
+          const idealNx = -Math.sin(idealRad);
+          const idealNy = -Math.cos(idealRad);
+          const id1x = 1 - 2 * idealNx * idealNx;
+          const id1y = -2 * idealNx * idealNy;
+          const distAB = 108;
+          const realMBx = mAx + id1x * distAB;
+          const realMBy = mAy + id1y * distAB;
+
+          const toSx = sensorX - realMBx;
+          const toSy = sensorY - realMBy;
+          const toSLen = Math.hypot(toSx, toSy);
+          const uSx = toSx / toSLen;
+          const uSy = toSy / toSLen;
+          let nxB = -id1x + uSx;
+          let nyB = -id1y + uSy;
+          const nBLen = Math.hypot(nxB, nyB);
+          nxB /= nBLen;
+          nyB /= nBLen;
+          const txB = -nyB;
+          const tyB = nxB;
+
+          const denom = d1x * tyB - d1y * txB;
+          let hitB = false;
+          let hitBx = mAx + d1x * 210;
+          let hitBy = mAy + d1y * 210;
+          if (Math.abs(denom) > 1e-4) {
+            const rx = realMBx - mAx;
+            const ry = realMBy - mAy;
+            const tRay = (rx * tyB - ry * txB) / denom;
+            const sParam = (rx * d1y - ry * d1x) / denom;
+            if (tRay > 5 && Math.abs(sParam) <= 36) {
+              hitB = true;
+              hitBx = mAx + d1x * tRay;
+              hitBy = mAy + d1y * tRay;
+            }
+          }
+
+          let endX = hitBx;
+          let endY = hitBy;
+          const solved = isSceneSolved();
+          if (hitB) {
+            const dotB = d1x * nxB + d1y * nyB;
+            const d2x = d1x - 2 * dotB * nxB;
+            const d2y = d1y - 2 * dotB * nyB;
+            const tSens = (sensorX - hitBx) / (Math.abs(d2x) > 0.05 ? d2x : 0.05);
+            const rayLen = Math.max(40, Math.min(800, tSens));
+            endX = hitBx + d2x * rayLen;
+            endY = hitBy + d2y * rayLen;
+          }
+
+          // Protractor Ring + Normal line around Mirror A
+          ctx.save();
+          ctx.strokeStyle = "rgba(20, 22, 25, 0.16)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(mAx, mAy, 46, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(mAx, mAy);
+          ctx.lineTo(mAx + nxA * 44, mAy + nyA * 44);
+          ctx.stroke();
+          ctx.restore();
+
+          // Laser Beam
+          const beamColor = solved ? "#0B8F6A" : "#FF4F17";
+          ctx.save();
+          ctx.strokeStyle = solved ? "rgba(11, 143, 106, 0.22)" : "rgba(255, 79, 23, 0.2)";
+          ctx.lineWidth = 6;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(srcX + 20, srcY);
+          ctx.lineTo(mAx, mAy);
+          ctx.lineTo(hitBx, hitBy);
+          if (hitB) ctx.lineTo(endX, endY);
+          ctx.stroke();
+
+          ctx.strokeStyle = beamColor;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(srcX + 20, srcY);
+          ctx.lineTo(mAx, mAy);
+          ctx.lineTo(hitBx, hitBy);
+          if (hitB) ctx.lineTo(endX, endY);
+          ctx.stroke();
+          ctx.restore();
+
+          function drawMirrorPlate(mx, my, tx, ty, label, interactive) {
+            const half = 34;
+            ctx.save();
+            ctx.strokeStyle = "#686C73";
+            ctx.lineWidth = 1;
+            for (let s = -half + 4; s <= half - 4; s += 6) {
+              const px = mx + tx * s;
+              const py = my + ty * s;
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(px + ty * 6, py - tx * 6);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = interactive ? "#141619" : "#2D3138";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(mx - tx * half, my - ty * half);
+            ctx.lineTo(mx + tx * half, my + ty * half);
+            ctx.stroke();
+
+            if (interactive) {
+              ctx.fillStyle = solved ? "#0B8F6A" : "#FF4F17";
+              ctx.beginPath();
+              ctx.arc(mx, my, 5, 0, Math.PI * 2);
+              ctx.fill();
+
+              drawRoundedBox(mx - 28, my + 24, 56, 15, 7);
+              ctx.fill();
+              ctx.fillStyle = "#FFFFFF";
+              ctx.font = '700 8.5px "JetBrains Mono", monospace';
+              ctx.textAlign = "center";
+              ctx.fillText(`↻ ${state.optics.mirrorAngleDeg.toFixed(0)}°`, mx, my + 34.5);
+            } else {
+              ctx.fillStyle = "#52555C";
+              ctx.font = '600 9px "JetBrains Mono", monospace';
+              ctx.textAlign = "center";
+              ctx.fillText(label, mx, my - 16);
+            }
+            ctx.restore();
+          }
+
+          drawMirrorPlate(mAx, mAy, Math.cos(aRad), -Math.sin(aRad), "M-A", true);
+          drawMirrorPlate(realMBx, realMBy, txB, tyB, "MIRROR B", false);
+
+          // Laser Emitter Housing
+          ctx.fillStyle = "#202328";
+          drawRoundedBox(srcX - 22, srcY - 11, 42, 22, 3);
+          ctx.fill();
+          ctx.fillStyle = beamColor;
+          ctx.fillRect(srcX + 17, srcY - 3, 4, 6);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = '700 8.5px "JetBrains Mono", monospace';
+          ctx.textAlign = "center";
+          ctx.fillText("LASER", srcX - 2, srcY + 3);
+
+          // Optical Sensor Target
+          ctx.beginPath();
+          ctx.arc(sensorX, sensorY, 15, 0, Math.PI * 2);
+          ctx.fillStyle = solved ? "rgba(11, 143, 106, 0.18)" : "rgba(20, 22, 25, 0.06)";
+          ctx.fill();
+          ctx.strokeStyle = solved ? "#0B8F6A" : "#141619";
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(sensorX, sensorY, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = solved ? "#0B8F6A" : "#8C8E94";
+          ctx.fill();
+
+          ctx.fillStyle = solved ? "#0B8F6A" : "#52555C";
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.textAlign = "center";
+          ctx.fillText(solved ? "LOCKED ✓" : "SENSOR", sensorX, sensorY + 28);
+
+          if (state.showInk) {
+            drawCornerReticle(mAx - 38, mAy - 38, 76, 76, "MIRROR_A");
+          }
+        }
+
+        // --- SCENE 03: ARCHIMEDES FLUID BUOYANCY ---
+        function updateAndDrawFluid(dt) {
+          const cx = cw * 0.5;
+          const cy = ch * 0.5;
+          drawPaperInkUnderlay(cx, cy);
+
+          const tankW = Math.min(248, cw - 76);
+          const tankH = 168;
+          const tankX = cx - tankW / 2;
+          const tankY = cy - tankH / 2 + 6;
+          const waterBaseY = tankY + 34;
+
+          const ratio = state.fluid.blockDensity / state.fluid.waterDensity;
+          let targetNorm = 0.52;
+          if (ratio < 0.965) {
+            targetNorm = 0.08 + ratio * 0.28;
+          } else if (ratio > 1.035) {
+            targetNorm = 0.81;
+          } else {
+            targetNorm = 0.52;
+          }
+
+          if (!state.dragging) {
+            const acc = (targetNorm - state.fluid.yNorm) * 16 - state.fluid.vy * 5.6;
+            state.fluid.vy += acc * dt;
+            state.fluid.yNorm += state.fluid.vy * dt;
+          }
+
+          const blockY = tankY + state.fluid.yNorm * (tankH - 28);
+          const subAmount = Math.max(0, Math.min(1, (blockY + 24 - waterBaseY) / 48));
+          const waterY = waterBaseY - subAmount * 9;
+
+          const wGrad = ctx.createLinearGradient(0, waterY, 0, tankY + tankH);
+          wGrad.addColorStop(0, "rgba(27, 92, 255, 0.15)");
+          wGrad.addColorStop(1, "rgba(27, 92, 255, 0.27)");
+          ctx.fillStyle = wGrad;
+          ctx.beginPath();
+          ctx.moveTo(tankX + 2, tankY + tankH - 2);
+          ctx.lineTo(tankX + 2, waterY);
+          for (let wx = tankX + 2; wx <= tankX + tankW - 2; wx += 12) {
+            const wy = waterY + Math.sin(state.time * 3 + wx * 0.06) * 1.3;
+            ctx.lineTo(wx, wy);
+          }
+          ctx.lineTo(tankX + tankW - 2, tankY + tankH - 2);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = "#1B5CFF";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(tankX + 2, waterY);
+          ctx.lineTo(tankX + tankW - 2, waterY);
+          ctx.stroke();
+
+          // Student Guess Mid-Tank Line (stops before right mL graduations!)
+          const midHoverY = tankY + 0.52 * (tankH - 28);
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = "#1B5CFF";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(tankX + 12, midHoverY);
+          ctx.lineTo(tankX + tankW - 48, midHoverY);
+          ctx.stroke();
+          ctx.restore();
+
+          // Beaker Walls & Graduation Ticks
+          ctx.strokeStyle = "#141619";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(tankX, tankY);
+          ctx.lineTo(tankX, tankY + tankH);
+          ctx.lineTo(tankX + tankW, tankY + tankH);
+          ctx.lineTo(tankX + tankW, tankY);
+          ctx.stroke();
+
+          ctx.fillStyle = "#52555C";
+          ctx.font = '600 8.5px "JetBrains Mono", monospace';
+          ctx.textAlign = "right";
+          for (let i = 1; i <= 4; i += 1) {
+            const gy = tankY + tankH - i * 32;
+            ctx.fillRect(tankX + tankW - 7, gy, 7, 1);
+            ctx.fillText(i * 250 + "mL", tankX + tankW - 10, gy + 3);
+          }
+
+          // Submerged Test Cube
+          const bSize = 48;
+          const bx = cx - bSize / 2;
+          const by = blockY - bSize / 2;
+          const solved = isSceneSolved();
+
+          const bGrad = ctx.createLinearGradient(bx, by, bx + bSize, by + bSize);
+          bGrad.addColorStop(0, solved ? "#13A57B" : "#444952");
+          bGrad.addColorStop(1, solved ? "#0A7858" : "#22252A");
+          ctx.fillStyle = bGrad;
+          drawRoundedBox(bx, by, bSize, bSize, 4);
+          ctx.fill();
+          ctx.strokeStyle = "#141619";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = "center";
+          ctx.fillText(state.fluid.blockDensity.toFixed(0), cx, by + 22);
+          ctx.font = '500 8px "JetBrains Mono", monospace';
+          ctx.fillText("kg/m³", cx, by + 34);
+
+          // Opposing Force Vectors with clean side labels (never touch beaker floor!)
+          const fgLen = Math.min(34, (state.fluid.blockDensity / 1000) * 23);
+          const fbLen = Math.min(34, subAmount * 25);
+          drawVectorArrow(cx - 34, blockY - 4, cx - 34, blockY - 4 + fgLen, "#141619", "Fg", -6);
+          if (fbLen > 4) {
+            drawVectorArrow(
+              cx + 34,
+              blockY + 4,
+              cx + 34,
+              blockY + 4 - fbLen,
+              solved ? "#0B8F6A" : "#FF4F17",
+              "Fb",
+              6
+            );
+          }
+
+          if (state.showInk) {
+            drawCornerReticle(tankX - 6, tankY - 4, tankW + 12, tankH + 10, "FLUID_CELL");
+          }
+        }
+
+        // --- SCENE 04: VISUAL ALGEBRA MECHANICAL SCALE (2x + 3 = 11) ---
+        function updateAndDrawAlgebra(dt) {
+          const cx = cw * 0.5;
+          const cy = ch * 0.5;
+          drawPaperInkUnderlay(cx, cy);
+
+          const lhs = 2 * state.algebra.xVal + 3;
+          const rhs = 11;
+          const targetAng = Math.max(-0.28, Math.min(0.28, (rhs - lhs) * 0.035));
+          const acc = (targetAng - state.algebra.angle) * 32 - state.algebra.angVel * 7.2;
+          state.algebra.angVel += acc * dt;
+          state.algebra.angle += state.algebra.angVel * dt;
+
+          const baseW = Math.min(240, cw - 70);
+          const armHalf = Math.min(112, cw * 0.28);
+          const groundY = cy + 78;
+
+          drawArchitecturalGround(cx - baseW / 2, cx + baseW / 2, groundY);
+
+          // Center Pillar
+          ctx.strokeStyle = "#141619";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 16);
+          ctx.lineTo(cx, groundY);
+          ctx.stroke();
+
+          // Student Hypothesis Horizontal Level Reference
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = "#1B5CFF";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(cx - armHalf - 20, cy - 16);
+          ctx.lineTo(cx + armHalf + 20, cy - 16);
+          ctx.stroke();
+          ctx.restore();
+
+          // Balance Beam
+          const cosA = Math.cos(state.algebra.angle);
+          const sinA = Math.sin(state.algebra.angle);
+          const lx = cx - armHalf * cosA;
+          const ly = cy - 16 - armHalf * sinA;
+          const rx = cx + armHalf * cosA;
+          const ry = cy - 16 + armHalf * sinA;
+
+          ctx.strokeStyle = "#141619";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(rx, ry);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(cx, cy - 16, 5, 0, Math.PI * 2);
+          ctx.fillStyle = isSceneSolved() ? "#0B8F6A" : "#FF4F17";
+          ctx.fill();
+          ctx.stroke();
+
+          // Helper to draw hanging pan (pans always stay horizontal!)
+          function drawPan(px, py, title, blocks, isLeft) {
+            const panY = py + 42;
+            const panW = 86;
+            // Hanger wires
+            ctx.strokeStyle = "#686C73";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px - panW * 0.4, panY);
+            ctx.moveTo(px, py);
+            ctx.lineTo(px + panW * 0.4, panY);
+            ctx.stroke();
+
+            // Pan tray
+            ctx.fillStyle = "#23262C";
+            drawRoundedBox(px - panW / 2, panY, panW, 6, 2);
+            ctx.fill();
+
+            blocks(px, panY);
+
+            ctx.fillStyle = isLeft && !isSceneSolved() ? "#FF4F17" : "#141619";
+            ctx.font = '700 10.5px "JetBrains Mono", monospace';
+            ctx.textAlign = "center";
+            ctx.fillText(title, px, panY + 22);
+          }
+
+          const solved = isSceneSolved();
+
+          // Left Pan: Two 'X' brass cylinders + '+3' block
+          drawPan(
+            lx,
+            ly,
+            `2(${state.algebra.xVal.toFixed(1)})+3 = ${lhs.toFixed(1)}`,
+            (px, panY) => {
+              const hX = 16 + state.algebra.xVal * 2.6;
+              [-24, 0].forEach((off) => {
+                ctx.fillStyle = solved ? "#0B8F6A" : "#FF4F17";
+                drawRoundedBox(px + off - 10, panY - hX, 20, hX, 3);
+                ctx.fill();
+                ctx.strokeStyle = "#141619";
+                ctx.lineWidth = 1.3;
+                ctx.stroke();
+                ctx.fillStyle = "#FFFFFF";
+                ctx.font = '700 10px "JetBrains Mono", monospace';
+                ctx.textAlign = "center";
+                ctx.fillText("x", px + off, panY - hX / 2 + 3.5);
+              });
+              // +3 unit weight
+              ctx.fillStyle = "#D8D4C8";
+              drawRoundedBox(px + 15, panY - 20, 20, 20, 2);
+              ctx.fill();
+              ctx.strokeStyle = "#141619";
+              ctx.stroke();
+              ctx.fillStyle = "#141619";
+              ctx.font = '700 9.5px "JetBrains Mono", monospace';
+              ctx.fillText("+3", px + 25, panY - 7);
+            },
+            true
+          );
+
+          // Right Pan: Constant '11' reference mass
+          drawPan(
+            rx,
+            ry,
+            "11.0",
+            (px, panY) => {
+              ctx.fillStyle = "#3A3F47";
+              drawRoundedBox(px - 26, panY - 32, 52, 32, 3);
+              ctx.fill();
+              ctx.strokeStyle = "#141619";
+              ctx.lineWidth = 1.4;
+              ctx.stroke();
+              ctx.fillStyle = "#FFFFFF";
+              ctx.font = '700 11px "JetBrains Mono", monospace';
+              ctx.textAlign = "center";
+              ctx.fillText("11", px, panY - 12);
+            },
+            false
+          );
+
+          // Live Equation Header above scale
+          ctx.fillStyle = "#141619";
+          ctx.font = '700 13px "JetBrains Mono", monospace';
+          ctx.textAlign = "center";
+          ctx.fillText(
+            solved ? "2x + 3 = 11  →  x = 4 ✓" : `2x + 3 = 11   [x = ${state.algebra.xVal.toFixed(1)}]`,
+            cx,
+            cy - 54
+          );
+        }
+
+        // --- Main 60 FPS Loop ---
+        let lastT = performance.now();
+        function frame(now) {
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+          lastT = now;
+          state.time += dt;
+          if (state.scanFlash > 0) {
+            state.scanFlash = Math.max(0, state.scanFlash - dt * 1.8);
+          }
+
+          drawDraftingBackdrop();
+
+          if (state.scene === "lever") updateAndDrawLever(dt);
+          else if (state.scene === "optics") updateAndDrawOptics();
+          else if (state.scene === "fluid") updateAndDrawFluid(dt);
+          else if (state.scene === "algebra") updateAndDrawAlgebra(dt);
+
+          // Subtle orange scan-line flash when switching/compiling a paper sketch
+          if (state.scanFlash > 0) {
+            const sy = (1 - state.scanFlash) * ch;
+            ctx.fillStyle = `rgba(255, 79, 23, ${state.scanFlash * 0.45})`;
+            ctx.fillRect(0, sy, cw, 2.5);
+          }
+
+          requestAnimationFrame(frame);
+        }
+
+        syncControlsForScene();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
